@@ -10,7 +10,7 @@ caches and CDNs. With this plugin the browser asks Cloudflare for
 `/cdn-cgi/image/width=768,height=480,fit=cover,format=webp,quality=85,onerror=redirect/<original>`
 and the server never generates a variant. Research: `../docs/research/2026-12-11-edge-images.md`.
 
-## Status — 0.1.0 (2026-12-11)
+## Status — 0.2.0 (2026-12-11)
 
 | Scope | State |
 |---|---|
@@ -22,7 +22,7 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Pilot on the Woolberry starter (`pilot/README.md`) | ✅ 2,593/2,593 URLs converted, cache +0 (vs +230 MB, 558 s GD); 402/402 delivered by Cloudflare |
 | Cache mode (M2): stable, immutable variant URLs for any CDN or page cache — no Cloudflare feature needed | ✅ WP sandbox + Joomla pilot (URL rewriting on: 81/81 stable URLs); real Cloudflare: `MISS` → `HIT` |
 | Release zips: reproducible, `SHA256SUMS`, clean install on fresh WordPress + Joomla (`dev/clean-install.sh`) | ✅ |
-| Quota estimate under the setting (0.2.0) | ✅ local (sandbox WP, pilot) |
+| Quota estimate under the setting (0.2.0) | ✅ sandbox WP, pilot |
 | Freeing disk space: YOOtheme's own Clear Cache, verified with transform mode On | ✅ documented |
 | R2 mode, purge | later |
 
