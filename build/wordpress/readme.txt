@@ -73,6 +73,9 @@ Cloudflare terms: https://www.cloudflare.com/website-terms/ · privacy policy: h
 
 The full changelog is in CHANGELOG.md on GitHub: https://github.com/lvl99pro/edge-images-for-yootheme-pro/blob/main/CHANGELOG.md
 
+= 0.3.1 =
+* Fix: an image replaced under the same file name now gets new Cloudflare URLs at once, instead of showing the old version until the cache expires.
+
 = 0.3.0 =
 * License: MIT.
 * The zone check uses the WordPress HTTP API, so it honours proxy and blocked-request settings.

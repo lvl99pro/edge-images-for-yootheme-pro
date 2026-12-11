@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.1] — 2026-12-11
 
 ### Fixed
 
@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format follows
   includes the file's modification time) as `?v=…`, so a replaced image gets new URLs, as with
   YOOtheme's own cache. Only hexadecimal keys are passed through. Verified on a real
   Cloudflare zone: the version is part of the cache key and reaches the origin.
+
+### Verified
+
+- Unit tests, PHPStan level 8, Pint; sandbox suite; real builder pages on a fresh WordPress and
+  Joomla carry `?v=` and change it when the original's file time changes; live Cloudflare check
+  (see README); clean install of both zips; upgrade from 0.3.0 on both CMSs.
 
 ## [0.3.0] — 2026-12-11
 
