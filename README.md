@@ -164,3 +164,9 @@ need YOOtheme Pro (commercial) and a real zone, so they stay local. Run the job 
 
 Live Cloudflare comparison (needs a zone and a temporary tunnel): `poc/cloudflare/` and
 `poc/README.md`. `poc/` is the proof of concept and is not packaged.
+
+## License
+
+MIT (GPL-compatible, so it can be combined with WordPress and Joomla); see `LICENSE`. Releases up
+to 0.2.0 were published under GPL-2.0-or-later and stay available under it. YOOtheme Pro is not
+included; see `NOTICE`.

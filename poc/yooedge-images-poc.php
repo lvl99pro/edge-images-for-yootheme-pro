@@ -4,7 +4,8 @@
  * Description: Proof of concept — serve YOOtheme Pro generated image variants through Cloudflare Image Transformations instead of PHP/GD.
  * Version: 0.0.1
  * Requires PHP: 8.1
- * License: GPL-2.0-or-later
+ * License: MIT
+ * License URI: https://opensource.org/license/mit
  */
 
 declare(strict_types=1);

@@ -3,7 +3,7 @@
     <name>System - YOOedge Images (PoC)</name>
     <author>YOOedge Images contributors</author>
     <version>0.0.1</version>
-    <license>GPL-2.0-or-later</license>
+    <license>MIT</license>
     <description>PoC: serve YOOtheme Pro image variants through Cloudflare Image Transformations. Active only on requests carrying the X-YOOedge-PoC header.</description>
     <namespace path="src">Joomla\Plugin\System\YooEdgeImages</namespace>
     <files>
