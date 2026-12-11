@@ -47,7 +47,10 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
    operations and the file's modification time). Cloudflare caches the original and all its
    variants under that source URL, so an image replaced under the same name gets new URLs at
    once — no purge needed, as with YOOtheme's own cache. Each new version counts as new unique
-   transformations at Cloudflare; the quota estimate counts the image once.
+   transformations at Cloudflare; the quota estimate counts the image once. Checked live
+   (2026-12-11, zone lvl99.pro, temporary tunnel): `?v=a` MISS → HIT; after replacing the file,
+   `?v=a` still served the old 800×600 original (the bug this fixes) while `?v=b` fetched the new
+   1000×500 one; the origin received the `?v=` query.
 2. **Mode** (`~theme.edge_images`): *Off* (default) · *Test* — only requests with the
    `X-Edge-Images` header (compare on the live site with a browser header extension) · *On*.
    Never inside the customizer preview.

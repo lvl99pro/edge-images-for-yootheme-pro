@@ -11,7 +11,8 @@ All notable changes to this project are documented here. The format follows
 - Transform mode: an image replaced under the same file name kept its old variants at
   Cloudflare until the cache expired. The source URL now carries YOOtheme's `cachekey` (which
   includes the file's modification time) as `?v=…`, so a replaced image gets new URLs, as with
-  YOOtheme's own cache. Only hexadecimal keys are passed through.
+  YOOtheme's own cache. Only hexadecimal keys are passed through. Verified on a real
+  Cloudflare zone: the version is part of the cache key and reaches the origin.
 
 ## [0.3.0] — 2026-12-11
 
