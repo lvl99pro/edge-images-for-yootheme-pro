@@ -1,0 +1,29 @@
+<?php
+
+// Minimal signatures of the YOOtheme Pro APIs this plugin calls (YOOtheme Pro is not bundled).
+
+namespace YOOtheme;
+
+class Config
+{
+    public function get(string $key, mixed $default = null): mixed {}
+
+    public function set(string $key, mixed $value): static {}
+}
+
+class Path
+{
+    public static function resolve(string ...$paths): string {}
+}
+
+class Event
+{
+    public static function emit(string $event, mixed ...$arguments): mixed {}
+}
+
+/**
+ * @template T of object
+ * @param class-string<T> $id
+ * @return T
+ */
+function app(string $id) {}

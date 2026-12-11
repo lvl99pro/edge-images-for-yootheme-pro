@@ -1,0 +1,42 @@
+<?php
+/**
+ * Plugin Name: Edge Images for YOOtheme Pro
+ * Description: Serves YOOtheme Pro's resized images through Cloudflare Image Transformations instead of generating them on your server. Not affiliated with YOOtheme GmbH.
+ * Version: {{VERSION}}
+ * License: GPL-2.0-or-later
+ * Text Domain: edge-images-for-yootheme-pro
+ * Requires at least: 6.4
+ * Requires PHP: 8.1
+ */
+
+defined('ABSPATH') || exit();
+
+use YooEdge\Log;
+use YooEdge\OriginFallback;
+use YOOtheme\Application;
+
+require __DIR__ . '/vendor/autoload.php';
+
+// A /cdn-cgi/image/ request reached WordPress: Cloudflare is not transforming. Serve the original.
+add_action('plugins_loaded', function () {
+    $target = OriginFallback::target((string) ($_SERVER['REQUEST_URI'] ?? ''));
+
+    if ($target === null) {
+        return;
+    }
+
+    Log::warn('origin_fallback', ['path' => $target, 'hint' => 'enable Image Transformations for this zone']);
+    nocache_headers();
+    wp_safe_redirect($target, 302, 'Edge Images for YOOtheme Pro');
+    exit();
+}, 0);
+
+// Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
+add_action('after_setup_theme', function () {
+    // YOOtheme Pro is not the active theme: stay inert.
+    if (!class_exists(Application::class, false)) {
+        return;
+    }
+
+    Application::getInstance()->load(__DIR__ . '/modules/*/bootstrap.php');
+}, 20);

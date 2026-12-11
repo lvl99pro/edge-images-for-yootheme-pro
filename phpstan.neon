@@ -1,0 +1,12 @@
+parameters:
+    level: 8
+    paths:
+        - modules/yooedge/src
+        - modules/yooedge/bootstrap.php
+        - build/joomla/src
+    stubFiles:
+        - stubs/yootheme.stub
+        - stubs/joomla.stub
+    scanFiles:
+        - stubs/yootheme.stub
+        - stubs/joomla.stub

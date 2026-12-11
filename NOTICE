@@ -1,0 +1,15 @@
+Edge Images for YOOtheme Pro
+Licensed under GPL-2.0-or-later (see LICENSE).
+Not affiliated with or endorsed by YOOtheme GmbH. "YOOtheme" is a trademark of its owners.
+"Cloudflare" is a trademark of Cloudflare, Inc.
+
+Third-party material
+--------------------
+
+YOOtheme Starter Plugin / starter-utils (https://github.com/yootheme/starter-plugin)
+Copyright (c) YOOtheme GmbH — MIT License.
+Used: plugin entry file structure (build/wordpress/edge-images-for-yootheme-pro.php,
+build/joomla/src/Extension/EdgeImages.php).
+
+This package does not include YOOtheme Pro. YOOtheme Pro is commercial software and must be
+installed separately; no YOOtheme Pro file may be committed to this repository.

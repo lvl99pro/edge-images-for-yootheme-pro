@@ -1,0 +1,13 @@
+# Temporary tunnel for the YOOedge Images real-Cloudflare test. Run only during the test.
+# Exposes ONLY /wp-content/uploads/ of the shared docker sandbox (WordPress on 127.0.0.1:8080):
+# Cloudflare Image Transformations needs the original files; HTML and native GD output are
+# compared locally. Every other path returns 404 at the tunnel.
+tunnel: yooedge-poc
+credentials-file: ${HOME}/.cloudflared/${TUNNEL_ID}.json
+ingress:
+  - hostname: yooedge-poc.lvl99.pro
+    path: ^/wp-content/uploads/[^?]*\.(jpe?g|png|webp|gif|avif)$
+    service: http://127.0.0.1:8080
+    originRequest:
+      httpHostHeader: localhost:8080
+  - service: http_status:404
