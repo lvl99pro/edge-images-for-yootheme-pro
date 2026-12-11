@@ -1,0 +1,49 @@
+# Joomla pilot site for Edge Images: a copy of the YOOtheme "Woolberry" Joomla starter (SEF URLs
+# with URL rewriting on), seeded from the read-only static-lab starter volumes by pilot-jm.sh.
+# Local-only, throwaway credentials. NOT for production.
+#   - db has no egress (internal network). Published on 127.0.0.1:8461 only. CPU: cores 0-7.
+#   - The plugin is mounted read-only from ../dist (run bin/build.sh first); pilot-jm.sh registers
+#     and enables it through Joomla's CLI.
+# Deviation from a real host: no CDN in front unless a temporary tunnel is opened (see README).
+name: yooedge-pilot-jm
+
+x-hard: &hard
+  cpuset: "0-7"
+  pull_policy: never
+  security_opt: ["no-new-privileges:true"]
+  restart: "no"
+
+x-vols: &vols
+  - html:/var/www/html
+  - ../dist/joomla/edgeimages:/var/www/html/plugins/system/edgeimages:ro
+
+services:
+  db:
+    <<: *hard
+    image: mariadb:lts@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    mem_limit: 1g
+    environment:
+      MARIADB_ROOT_PASSWORD: root-local
+    volumes: [db:/var/lib/mysql]
+    networks: [lan]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  app:
+    <<: *hard
+    image: joomla:latest@sha256:94de7bd9aacc0b6474f8c629e40966a4d218be9cfa3b0c5e7c5e35a1ffb010b6
+    mem_limit: 2g
+    depends_on: { db: { condition: service_healthy } }
+    volumes: *vols
+    networks: [lan, edge]
+    ports: ["127.0.0.1:8461:80"]
+
+networks:
+  lan: { internal: true }
+  edge: {}
+
+volumes:
+  db: { external: true, name: yooedge-pilot-jm-db }
+  html: { external: true, name: yooedge-pilot-jm-html }

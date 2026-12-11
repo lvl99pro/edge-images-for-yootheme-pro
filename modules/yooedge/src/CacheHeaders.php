@@ -41,6 +41,15 @@ final class CacheHeaders
                 $response->getHeaderLine('Content-Type'),
             )
         ) {
+            // Joomla starts a session (Set-Cookie) on every request; Cloudflare answers BYPASS for a
+            // response that sets a cookie, and an image needs no session. (Joomla still adds a
+            // 15-minute Expires afterwards; Cache-Control max-age takes precedence over it.)
+            if (!headers_sent()) {
+                foreach (['Set-Cookie', 'Expires', 'Pragma'] as $header) {
+                    header_remove($header);
+                }
+            }
+
             return $response->withHeader('Cache-Control', self::VALUE);
         }
 

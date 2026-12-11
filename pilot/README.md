@@ -42,3 +42,24 @@ almost the same fidelity — **applied** (`TransformUrl::WEBP_QUALITY_OFFSET`, 1
 
 Not covered: page load timing through Cloudflare (no real traffic path), AVIF (this starter's
 config has AVIF off), Joomla Woolberry, quota exhaustion.
+
+## Joomla pilot — cache mode (2026-12-11)
+
+`pilot-jm.sh seed | up | mode <''|test|on|cache> | down | destroy --yes` runs a copy of the Joomla
+Woolberry starter (SEF + URL rewriting on) on `http://localhost:8461` (`compose.jm.yml`).
+
+- Home page, cache mode off → on: 81 route URLs (`/index.php/component/ajax?p=cache/…`) became
+  81 stable URLs (`/media/yootheme/cache/<xx>/<name>-<key>.webp?src=…&hash=…`).
+- A not-yet-generated variant: `200 image/webp`, `Cache-Control: public, max-age=31536000, immutable`.
+  The same URL again is served by Apache as a static file (no Cache-Control unless the server adds
+  it — see the README snippet, verified here with `mod_headers` enabled by hand).
+- Real Cloudflare (temporary tunnel, only `/media/yootheme/cache/` exposed): `MISS` → `HIT`; the
+  first, generated response was `BYPASS` because Joomla set its session cookie — fixed by dropping
+  `Set-Cookie` on those responses (verified locally).
+
+Gotchas:
+- `bin/build.sh` deletes and recreates `dist/`, so the read-only bind mount goes stale: restart the
+  app container after a build (`docker compose -p yooedge-pilot-jm -f pilot/compose.jm.yml restart app`).
+  Same for the WordPress pilot.
+- The official Joomla image has no `mod_headers`; an unguarded `Header` line in `.htaccess` makes
+  the whole site answer 500.

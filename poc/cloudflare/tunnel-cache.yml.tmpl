@@ -1,0 +1,13 @@
+# Temporary tunnel for the cache-mode CDN check (Edge Images M2). Run only during the test.
+# Exposes ONLY YOOtheme's variant files (/media/yootheme/cache/…) of the Joomla pilot on
+# 127.0.0.1:8461, so Cloudflare's default caching (by file extension) can be observed through
+# cf-cache-status. No Image Transformations are used: no quota is spent. Every other path → 404.
+tunnel: yooedge-poc
+credentials-file: ${HOME}/.cloudflared/${TUNNEL_ID}.json
+ingress:
+  - hostname: yooedge-poc.lvl99.pro
+    path: ^/media/yootheme/cache/[^?]*\.(jpe?g|png|webp|gif|avif)$
+    service: http://127.0.0.1:8461
+    originRequest:
+      httpHostHeader: localhost:8461
+  - service: http_status:404

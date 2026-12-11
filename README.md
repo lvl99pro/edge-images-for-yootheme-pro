@@ -20,7 +20,7 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | WordPress + Joomla packages (`bin/build.sh`) | ✅ |
 | Zone check shown under the setting (M1) | ✅ — real zone answer verified 2026-12-11 (lvl99.pro): `200 application/json` `{"width":1,"height":1,"original":{…}}` → "OK" |
 | Pilot on the Woolberry starter (`pilot/README.md`) | ✅ 2,593/2,593 URLs converted, cache +0 (vs +230 MB, 558 s GD); 402/402 delivered by Cloudflare |
-| Cache mode (M2): stable, immutable variant URLs for any CDN or page cache — no Cloudflare feature needed | ✅ local (sandbox WP; Joomla guard) |
+| Cache mode (M2): stable, immutable variant URLs for any CDN or page cache — no Cloudflare feature needed | ✅ WP sandbox + Joomla pilot (URL rewriting on: 81/81 stable URLs); real Cloudflare: `MISS` → `HIT` |
 | R2 mode, purge, health panel | later |
 
 ## How it works
@@ -81,14 +81,30 @@ does not cache a URL without an image extension.
    `app.request` middleware around YOOtheme's router). Safe because `<key>` hashes the source
    file, its operations and its modification time: a changed image gets a new URL.
 
+3. Drops Joomla's session cookie from that response: Cloudflare does not cache a response that
+   sets a cookie (`cf-cache-status: BYPASS`, seen on the first live run), and an image needs no
+   session.
+
+**Verified 2026-12-11** on the Joomla pilot behind a temporary Cloudflare tunnel (zone lvl99.pro,
+no Image Transformations): variant URLs answered `MISS` then `HIT` with
+`Cache-Control: public, max-age=31536000, immutable`. The cookie fix was verified locally only.
+
 **Requires** WordPress permalinks, or Joomla SEF URLs **with URL rewriting** — the same condition
 YOOtheme uses (`app.sef`). Without it the mode does nothing and the customizer says so.
 
 **Files that already exist** are served by the web server, not PHP, so their cache header comes
 from the server. Give `/yootheme/cache/` the same long lifetime there, e.g.:
 
-- Apache (`.htaccess` in the site root):
-  `<If "%{REQUEST_URI} =~ m#/yootheme/cache/#">Header set Cache-Control "public, max-age=31536000, immutable"</If>`
+- Apache (`.htaccess` in the site root). Keep the `<IfModule>` guard: without `mod_headers` a bare
+  `Header` line makes Apache answer 500 for the whole site (seen on the official Joomla image).
+
+  ```apache
+  <IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#/yootheme/cache/#">
+  Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  </IfModule>
+  ```
 - nginx: `location ~ /yootheme/cache/ { add_header Cache-Control "public, max-age=31536000, immutable"; try_files $uri /index.php?$args; }`
 - Cloudflare: a Cache Rule for `http.request.uri.path contains "/yootheme/cache/"` with Edge TTL
   and Browser TTL overridden to 1 year (status 200 only).
