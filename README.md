@@ -18,7 +18,8 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Setting in the YOOtheme customizer: Settings → Advanced → **Edge Images** = Off / Test / On | ✅ |
 | Guards: `onerror=redirect`, originals that Cloudflare cannot read stay with YOOtheme, origin fallback | ✅ |
 | WordPress + Joomla packages (`bin/build.sh`) | ✅ |
-| R2 mode, cache mode, zone check button, purge, health panel | later |
+| Zone check shown under the setting (M1) | ✅ — real zone answer verified 2026-12-11 (lvl99.pro): `200 application/json` `{"width":1,"height":1,"original":{…}}` → "OK" |
+| R2 mode, cache mode, purge, health panel | later |
 
 ## How it works
 
@@ -47,6 +48,15 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
      transforming (off for the zone, or the site is not proxied). The plugin redirects to the
      original and logs `{"level":"WARN","plugin":"edge-images","event":"origin_fallback",…}`.
      Joomla needs URL rewriting on for this; WordPress in a subfolder is not covered.
+
+4. **Zone check** (advisory, never blocks the setting). When the customizer opens, the server
+   requests `https://<site>/cdn-cgi/image/width=1,format=json/<YOOtheme placeholder image>`.
+   Only a zone with Transformations on answers 200 + JSON. The result is shown at the end of the
+   field description ("Zone check: OK …" / "not working — <reason>") and stored in YOOtheme's
+   storage (`edge_images.zone_check`): a success is reused for 1 hour, a failure is re-checked on
+   every customizer load and logged as `zone_check_failed`. The site URL comes from the CMS
+   (`home_url('/')`, `Uri::root()`), because YOOtheme only keeps the base path. Needs the PHP curl
+   extension; 3-second timeout; no redirects followed.
 
 ## Requirements
 

@@ -7,10 +7,15 @@ namespace Joomla\Plugin\System\EdgeImages\Extension;
 defined('_JEXEC') or exit;
 
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Uri\Uri;
 use Joomla\Event\SubscriberInterface;
+use YooEdge\CustomizerField;
 use YooEdge\Log;
 use YooEdge\OriginFallback;
 use YOOtheme\Application;
+use YOOtheme\Config;
+
+use function YOOtheme\app;
 
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
 final class EdgeImages extends CMSPlugin implements SubscriberInterface
@@ -40,5 +45,7 @@ final class EdgeImages extends CMSPlugin implements SubscriberInterface
         }
 
         Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php');
+        // Uri::root() is the site root also in the administrator, where the customizer runs.
+        app(Config::class)->set(CustomizerField::SITE_URL_KEY, Uri::root());
     }
 }

@@ -14,11 +14,29 @@ class Config
 class Path
 {
     public static function resolve(string ...$paths): string {}
+
+    public static function relative(string $from, string $to): string {}
 }
 
 class Event
 {
     public static function emit(string $event, mixed ...$arguments): mixed {}
+}
+
+
+class Storage
+{
+    public function get(string $key, mixed $default = null): mixed {}
+
+    public function set(string $key, mixed $value): static {}
+}
+
+class Url
+{
+    public static function base(?bool $secure = null): string {}
+
+    /** @param array<string, mixed> $parameters */
+    public static function to(string $path, array $parameters = [], ?bool $secure = null): string {}
 }
 
 /**

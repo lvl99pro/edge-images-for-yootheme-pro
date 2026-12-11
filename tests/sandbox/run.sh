@@ -78,6 +78,8 @@ check "WP origin fallback ignores non-images" "$([[ $code != 302 ]] && echo 1 ||
 
 field=$(wp eval '\YOOtheme\Event::emit("customizer.init"); echo implode(",", array_keys(\YOOtheme\app(\YOOtheme\Config::class)->get("customizer.panels.advanced.fields") ?: []));' || true)
 check "WP customizer field sits after Image URLs" "$([[ $field == *image_urls,edge_images* ]] && echo 1 || echo 0)" "${field:0:90}"
+desc=$(wp eval '\YOOtheme\Event::emit("customizer.init"); echo \YOOtheme\app(\YOOtheme\Config::class)->get("customizer.panels.advanced.fields.edge_images.description");' || true)
+check "WP customizer field shows the zone check" "$([[ $desc == *"Zone check:"* ]] && echo 1 || echo 0)" "${desc##*Zone check:}"
 
 # --- Joomla ----------------------------------------------------------------------------------
 # extension:install --path fails in this container; copy + discover works (and upgrades in place).
@@ -109,6 +111,6 @@ left=$(count 'component/ajax\?p=cache/' "$tmp/jm-edge.html")
 check "Joomla without header is untouched" "$([[ $native -gt 0 && $(count '/cdn-cgi/image/' "$tmp/jm-native.html") -eq 0 ]] && echo 1 || echo 0)" "$native YOOtheme URLs, 0 edge"
 check "Joomla with header uses Cloudflare" "$([[ $edge -eq $native && $left -eq 0 ]] && echo 1 || echo 0)" "$edge edge, $left YOOtheme left"
 
-rm -rf "$tmp"
 echo "---"
+if [[ $fails -gt 0 ]]; then echo "pages kept for inspection: $tmp"; else rm -rf "$tmp"; fi
 if [[ $fails -eq 0 ]]; then echo "all passed"; else echo "$fails failed"; exit 1; fi

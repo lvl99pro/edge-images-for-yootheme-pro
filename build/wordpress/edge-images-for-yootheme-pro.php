@@ -11,9 +11,13 @@
 
 defined('ABSPATH') || exit();
 
+use YooEdge\CustomizerField;
 use YooEdge\Log;
 use YooEdge\OriginFallback;
 use YOOtheme\Application;
+use YOOtheme\Config;
+
+use function YOOtheme\app;
 
 require __DIR__ . '/vendor/autoload.php';
 
@@ -39,4 +43,5 @@ add_action('after_setup_theme', function () {
     }
 
     Application::getInstance()->load(__DIR__ . '/modules/*/bootstrap.php');
+    app(Config::class)->set(CustomizerField::SITE_URL_KEY, home_url('/'));
 }, 20);

@@ -5,11 +5,18 @@ declare(strict_types=1);
 namespace YooEdge;
 
 use YOOtheme\Config;
+use YOOtheme\Path;
+use YOOtheme\Storage;
+use YOOtheme\Url;
+
+use function YOOtheme\app;
 
 /** Adds the setting to Settings → Advanced, right below YOOtheme's own "Image URLs". */
 final class CustomizerField
 {
     public const NAME = 'edge_images';
+    /** Public site root URL, set by the CMS adapters (YOOtheme only keeps the base path). */
+    public const SITE_URL_KEY = 'edgeimages.siteUrl';
     private const FIELDS = 'customizer.panels.advanced.fields';
 
     public function __construct(private Config $config) {}
@@ -18,9 +25,49 @@ final class CustomizerField
     {
         $fields = $this->config->get(self::FIELDS);
 
-        if (is_array($fields)) {
-            $this->config->set(self::FIELDS, self::insert($fields));
+        if (!is_array($fields)) {
+            return;
         }
+
+        $fields = self::insert($fields);
+        $fields[self::NAME]['description'] .= ' ' . ZoneCheck::describe($this->zoneStatus());
+        $this->config->set(self::FIELDS, $fields);
+    }
+
+    /** @return array{ok: bool|null, reason: string, at: int, fresh: bool} */
+    private function zoneStatus(): array
+    {
+        $storage = app(Storage::class);
+        $cached = $storage->get(ZoneCheck::STORAGE_KEY);
+        $image = self::absolute(
+            (string) Url::to(Path::relative('~', '~assets/images/element-image-placeholder.png')),
+            (string) $this->config->get(self::SITE_URL_KEY, ''),
+        );
+        $status = ZoneCheck::status(is_array($cached) ? $cached : null, ZoneCheck::probeUrl($image), [Http::class, 'get'], time());
+
+        if ($status['fresh']) {
+            $storage->set(ZoneCheck::STORAGE_KEY, ['ok' => $status['ok'], 'reason' => $status['reason'], 'at' => $status['at']]);
+
+            if ($status['ok'] === false) {
+                Log::warn('zone_check_failed', ['reason' => $status['reason']]);
+            }
+        }
+
+        return $status;
+    }
+
+    /** Url::to returns a path; complete it with the site's scheme and host. */
+    public static function absolute(string $url, string $siteUrl): string
+    {
+        if (!str_starts_with($url, '/') || str_starts_with($url, '//')) {
+            return $url;
+        }
+
+        $base = parse_url($siteUrl);
+
+        return isset($base['scheme'], $base['host'])
+            ? "{$base['scheme']}://{$base['host']}" . (isset($base['port']) ? ":{$base['port']}" : '') . $url
+            : $url;
     }
 
     /**
