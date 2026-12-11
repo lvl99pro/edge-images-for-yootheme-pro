@@ -22,7 +22,8 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Pilot on the Woolberry starter (`pilot/README.md`) | ✅ 2,593/2,593 URLs converted, cache +0 (vs +230 MB, 558 s GD); 402/402 delivered by Cloudflare |
 | Cache mode (M2): stable, immutable variant URLs for any CDN or page cache — no Cloudflare feature needed | ✅ WP sandbox + Joomla pilot (URL rewriting on: 81/81 stable URLs); real Cloudflare: `MISS` → `HIT` |
 | Release zips: reproducible, `SHA256SUMS`, clean install on fresh WordPress + Joomla (`dev/clean-install.sh`) | ✅ |
-| R2 mode, purge, health panel | later |
+| Quota estimate under the setting (0.2.0) | ✅ local (sandbox WP) |
+| R2 mode, purge | later |
 
 ## How it works
 
@@ -61,6 +62,18 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
    every customizer load and logged as `zone_check_failed`. The site URL comes from the CMS
    (`home_url('/')`, `Uri::root()`), because YOOtheme only keeps the base path. Needs the PHP curl
    extension; 3-second timeout; no redirects followed.
+
+5. **Quota estimate** (under the setting). Cloudflare bills each source image + options once per
+   calendar month, ignoring `format` and `quality`. On every page render, in every mode (Off
+   included), the plugin computes what transform mode would request and records a 12-character
+   hash per unique transformation in `<YOOtheme image cache>/edge-images/usage-<YYYY-MM>.txt`
+   (no paths; this month and the previous one are kept; capped at 20,000). The customizer shows
+   "up to N unique transformations" against the 5,000 free ones, with a warning from 80 %. It is
+   an upper bound: browsers download one width of each srcset, and lazy images may never load.
+   Customizer previews are not counted; clearing YOOtheme's cache resets the month's count.
+   Checked on the Woolberry pilot (30 pages): 2,187 recorded vs 2,137 unique transformations in
+   the transform-mode HTML (+2.3 %: images YOOtheme resolves but does not print); stable across
+   repeated renders. On the sandbox page: 24 recorded = 24 expected (60 URLs, WebP + original).
 
 ## Cache mode
 

@@ -25,6 +25,11 @@ final class ResolveListener
 
         $config = app(Config::class);
 
+        // Quota estimate, in every mode: what transform mode would ask Cloudflare for.
+        if (!$config->get('app.isCustomizer')) {
+            self::meter($path, self::usageDir($config));
+        }
+
         // Cache mode: YOOtheme's "cache-friendly URLs" keep one URL per variant before and after it
         // is generated, so the page HTML and the image can both be cached.
         if (Mode::cache($config->get(Mode::CONFIG_KEY), (bool) $config->get(Mode::PRETTY_URLS_KEY))) {
@@ -44,6 +49,20 @@ final class ResolveListener
             : null;
 
         return $url ?? $next($path, $parameters, $secure);
+    }
+
+    public static function usageDir(Config $config): string
+    {
+        return Path::resolve((string) $config->get('image.cacheDir')) . '/' . UsageMeter::DIR;
+    }
+
+    private static function meter(string $path, string $dir): void
+    {
+        $mapped = TransformUrl::map($path);
+
+        if ($mapped !== null) {
+            UsageMeter::collect(UsageMeter::key($mapped['file'], $mapped['options']), $dir);
+        }
     }
 
     /**
