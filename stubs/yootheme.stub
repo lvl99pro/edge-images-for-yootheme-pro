@@ -50,6 +50,8 @@ class Request
 {
     public function getUri(): Uri {}
 
+    public function getMethod(): string {}
+
     /** @return array<string, mixed> */
     public function getQueryParams(): array {}
 }

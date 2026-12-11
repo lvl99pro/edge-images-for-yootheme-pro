@@ -7,6 +7,8 @@ namespace YooEdge;
 /** Minimal GET without redirects or credentials, for the zone check only. */
 final class Http
 {
+    public const USER_AGENT = 'edge-images-zone-check';
+
     /** @return array{status: int, type: string, body: string, error: string} */
     public static function get(string $url, int $timeout = 3): array
     {
@@ -22,7 +24,7 @@ final class Http
             CURLOPT_CONNECTTIMEOUT => $timeout,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_HTTPHEADER => ['Accept: application/json'],
-            CURLOPT_USERAGENT => 'edge-images-zone-check',
+            CURLOPT_USERAGENT => self::USER_AGENT,
         ]);
         $body = curl_exec($ch);
         $error = $body === false ? curl_error($ch) : '';

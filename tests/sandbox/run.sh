@@ -63,7 +63,8 @@ wp_mode test
 check "WP plugin active and setting = test" "$([[ $(wp plugin list --name=edge-images-for-yootheme-pro --field=status) == active && $(wp eval 'echo json_decode((string) get_theme_mod("config"), true)["edge_images"] ?? "";') == test ]] && echo 1 || echo 0)" "precondition"
 
 curl -s "$wp_url" > "$tmp/wp-native.html"
-curl -s -H 'X-Edge-Images: 1' "$wp_url" > "$tmp/wp-edge.html"
+curl -s -D "$tmp/wp-edge.h" -H 'X-Edge-Images: 1' "$wp_url" > "$tmp/wp-edge.html"
+check "WP test-header page stays out of shared caches" "$(grep -qi '^cache-control: private, no-store' "$tmp/wp-edge.h" && grep -qi '^vary:.*x-edge-images' "$tmp/wp-edge.h" && echo 1 || echo 0)" "Cache-Control private, no-store + Vary"
 native=$(count '/(index\.php\?yootheme=cache/|wp-content/uploads/yootheme/cache/)' "$tmp/wp-native.html")
 check "WP without header is untouched" "$([[ $native -gt 0 && $(count '/cdn-cgi/image/' "$tmp/wp-native.html") -eq 0 ]] && echo 1 || echo 0)" "$native YOOtheme URLs, 0 edge"
 edge=$(count '/cdn-cgi/image/' "$tmp/wp-edge.html")
@@ -71,6 +72,8 @@ left=$(count '/(index\.php\?yootheme=cache/|wp-content/uploads/yootheme/cache/)'
 safe=$(count '/cdn-cgi/image/[^/"]*onerror=redirect' "$tmp/wp-edge.html")
 check "WP with header uses Cloudflare" "$([[ $edge -eq $native && $left -eq 0 && $safe -eq $edge ]] && echo 1 || echo 0)" "$edge edge (all with onerror=redirect: $safe), $left YOOtheme left"
 
+# The fallback log is throttled to one line a minute; forget earlier runs.
+docker exec "$wp_c" sh -c 'rm -f /tmp/edge-images-*.log-marker'
 since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 read -r code loc < <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "http://127.0.0.1:8080/cdn-cgi/image/width=300,onerror=redirect/$img")
 check "WP origin fallback redirects" "$([[ $code == 302 && $loc == */$img ]] && echo 1 || echo 0)" "$code → $loc"
@@ -140,7 +143,9 @@ for _ in 1 2 3; do
     grep -q 'not found</title>' "$tmp/jm-native.html" || break
     sleep 2
 done
-curl -s -H 'X-Edge-Images: 1' "$jm_url" > "$tmp/jm-edge.html"
+curl -s -D "$tmp/jm-edge.h" -H 'X-Edge-Images: 1' "$jm_url" > "$tmp/jm-edge.html"
+# Joomla replaces Cache-Control later with its own no-store value; no-store + Vary is what counts.
+check "Joomla test-header page stays out of shared caches" "$(grep -qi '^cache-control:.*no-store' "$tmp/jm-edge.h" && grep -qi '^vary:.*x-edge-images' "$tmp/jm-edge.h" && echo 1 || echo 0)" "$(grep -iE '^(cache-control|vary):' "$tmp/jm-edge.h" | tr -d '\r' | paste -sd' ')"
 native=$(count "$jm_gen" "$tmp/jm-native.html")
 edge=$(count '/cdn-cgi/image/' "$tmp/jm-edge.html")
 left=$(count "$jm_gen" "$tmp/jm-edge.html")

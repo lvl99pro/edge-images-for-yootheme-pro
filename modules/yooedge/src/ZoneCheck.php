@@ -14,6 +14,8 @@ final class ZoneCheck
 {
     public const STORAGE_KEY = 'edge_images.zone_check';
     public const TTL_OK = 3600;
+    /** A failed check is repeated at most this often (each try can take up to 3 s). */
+    public const TTL_FAIL = 300;
 
     /** @return string|null the probe URL, or null when the image URL has no scheme and host */
     public static function probeUrl(string $absoluteImageUrl): ?string
@@ -52,8 +54,8 @@ final class ZoneCheck
     }
 
     /**
-     * Cached result, refreshed when missing, failed (so a fix shows on the next customizer load),
-     * or older than TTL_OK.
+     * Cached result, refreshed when missing, older than TTL_OK, or failed and older than TTL_FAIL
+     * (so a fix shows within minutes without slowing every customizer load).
      *
      * @param array{ok?: bool, reason?: string, at?: int}|null $cached
      * @param callable(string): array{status: int, type: string, body: string, error: string} $get
@@ -63,6 +65,10 @@ final class ZoneCheck
     {
         if (is_array($cached) && ($cached['ok'] ?? false) === true && $now - ($cached['at'] ?? 0) < self::TTL_OK) {
             return ['ok' => true, 'reason' => (string) ($cached['reason'] ?? ''), 'at' => (int) ($cached['at'] ?? 0), 'fresh' => false];
+        }
+
+        if (is_array($cached) && ($cached['ok'] ?? null) === false && $now - ($cached['at'] ?? 0) < self::TTL_FAIL) {
+            return ['ok' => false, 'reason' => (string) ($cached['reason'] ?? ''), 'at' => (int) ($cached['at'] ?? 0), 'fresh' => false];
         }
 
         if ($probeUrl === null) {
@@ -79,10 +85,13 @@ final class ZoneCheck
      */
     public static function describe(array $status): string
     {
+        // YOOtheme renders field descriptions as HTML, and curl errors can quote remote data.
+        $reason = htmlspecialchars($status['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
         return match ($status['ok']) {
-            true => "Zone check: OK — {$status['reason']}.",
-            false => "Zone check: not working — {$status['reason']}.",
-            default => "Zone check: {$status['reason']}.",
+            true => "Zone check: OK — {$reason}.",
+            false => "Zone check: not working — {$reason}.",
+            default => "Zone check: {$reason}.",
         };
     }
 }

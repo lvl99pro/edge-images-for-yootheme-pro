@@ -48,7 +48,8 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
      unreadable → YOOtheme generates as before (the redirect would ship the full original).
    - `OriginFallback`: a `/cdn-cgi/image/…` request that reaches the site means Cloudflare is not
      transforming (off for the zone, or the site is not proxied). The plugin redirects to the
-     original and logs `{"level":"WARN","plugin":"edge-images","event":"origin_fallback",…}`.
+     original and logs `{"level":"WARN","plugin":"edge-images","event":"origin_fallback",…}` — at
+   most once a minute, path clipped to 200 characters (anonymous visitors can trigger it).
      Joomla needs URL rewriting on for this; WordPress in a subfolder is not covered.
 
 4. **Zone check** (advisory, never blocks the setting). When the customizer opens, the server
@@ -114,8 +115,9 @@ from the server. Give `/yootheme/cache/` the same long lifetime there, e.g.:
 - YOOtheme Pro 5.0 (tested 5.0.56/5.0.58), PHP 8.1+, WordPress 6.4+ or Joomla 5.
 - Test/On: the site proxied by Cloudflare with **Images → Transformations → Enable for zone**.
   Free plan: 5,000 unique transformations/month (format/quality do not count), then $0.50/1,000.
-- With **Test** mode and a page cache: exclude requests with `X-Edge-Images`, or the cached page
-  may serve either version.
+- With **Test** mode: requests that carry `X-Edge-Images` get `Cache-Control: private, no-store`
+  and `Vary: X-Edge-Images`, so a page cache or CDN that honours them never stores that version.
+  Exclude the header in caches that ignore origin headers.
 
 ## Develop
 
@@ -125,6 +127,10 @@ composer check             # pint + phpstan level 8 + pest
 bin/build.sh all 0.1.0-dev # dist/edge-images-for-yootheme-pro-{wordpress,joomla}-0.1.0-dev.zip
 tests/sandbox/run.sh       # integration test on the shared sandbox (see the script header)
 ```
+
+CI (`.github/workflows/ci.yml`) runs `composer check` and the build only: the integration suites
+need YOOtheme Pro (commercial) and a real zone, so they stay local. Run the job locally with
+`act -j check` before pushing. Dependabot updates wait 7 days after a release.
 
 Live Cloudflare comparison (needs a zone and a temporary tunnel): `poc/cloudflare/` and
 `poc/README.md`. `poc/` is the proof of concept and is not packaged.

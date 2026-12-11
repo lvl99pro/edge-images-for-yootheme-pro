@@ -33,7 +33,7 @@ it('explains why it failed', function (array $response, string $needle) {
     'cannot reach itself' => [edgeResponse(0, '', '', 'Connection timed out'), 'could not reach itself'],
 ]);
 
-it('reuses a recent success and rechecks failures and stale results', function () {
+it('reuses a recent success, backs off failures, rechecks stale results', function () {
     $calls = 0;
     $get = function () use (&$calls) {
         $calls++;
@@ -44,7 +44,10 @@ it('reuses a recent success and rechecks failures and stale results', function (
     $recent = ZoneCheck::status(['ok' => true, 'reason' => 'r', 'at' => 1000], 'https://x/cdn-cgi/image/a/b.png', $get, 1000 + 60);
     expect($recent['fresh'])->toBeFalse()->and($calls)->toBe(0);
 
-    ZoneCheck::status(['ok' => false, 'reason' => 'r', 'at' => 1000], 'https://x/cdn-cgi/image/a/b.png', $get, 1001);
+    $backoff = ZoneCheck::status(['ok' => false, 'reason' => 'r', 'at' => 1000], 'https://x/cdn-cgi/image/a/b.png', $get, 1001);
+    expect($backoff['fresh'])->toBeFalse()->and($backoff['ok'])->toBeFalse()->and($calls)->toBe(0);
+
+    ZoneCheck::status(['ok' => false, 'reason' => 'r', 'at' => 1000], 'https://x/cdn-cgi/image/a/b.png', $get, 1000 + ZoneCheck::TTL_FAIL);
     ZoneCheck::status(['ok' => true, 'reason' => 'r', 'at' => 1000], 'https://x/cdn-cgi/image/a/b.png', $get, 1000 + ZoneCheck::TTL_OK);
     expect($calls)->toBe(2);
 });
@@ -53,4 +56,9 @@ it('reports an unknown site URL without calling out', function () {
     $s = ZoneCheck::status(null, null, fn() => throw new RuntimeException('no call expected'), 5);
 
     expect($s['ok'])->toBeNull()->and(ZoneCheck::describe($s))->toContain('not checked');
+});
+
+it('escapes the reason, which can quote remote data', function () {
+    $text = ZoneCheck::describe(['ok' => false, 'reason' => "SSL: subject '<img src=x onerror=alert(1)>'", 'at' => 0, 'fresh' => true]);
+    expect($text)->not->toContain('<img')->and($text)->toContain('&lt;img');
 });

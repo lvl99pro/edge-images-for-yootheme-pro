@@ -42,4 +42,22 @@ final class OriginFallback
 
         return $target;
     }
+
+    /**
+     * Logs the fallback, throttled and clipped (anonymous visitors can trigger it); skips the
+     * plugin's own zone check, which lands here by design while Transformations are off.
+     *
+     * @param array<string, mixed> $server
+     */
+    public static function log(string $target, array $server, ?string $dir = null): bool
+    {
+        if (($server['HTTP_USER_AGENT'] ?? '') === Http::USER_AGENT) {
+            return false;
+        }
+
+        return Log::warnThrottled('origin_fallback', [
+            'path' => Log::clip($target),
+            'hint' => 'enable Image Transformations for this zone',
+        ], 60, $dir);
+    }
 }

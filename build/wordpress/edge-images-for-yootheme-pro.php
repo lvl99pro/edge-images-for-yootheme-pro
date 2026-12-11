@@ -12,7 +12,7 @@
 defined('ABSPATH') || exit();
 
 use YooEdge\CustomizerField;
-use YooEdge\Log;
+use YooEdge\Mode;
 use YooEdge\OriginFallback;
 use YOOtheme\Application;
 use YOOtheme\Config;
@@ -23,13 +23,17 @@ require __DIR__ . '/vendor/autoload.php';
 
 // A /cdn-cgi/image/ request reached WordPress: Cloudflare is not transforming. Serve the original.
 add_action('plugins_loaded', function () {
+    foreach (Mode::testResponseHeaders($_SERVER) as $name => $value) {
+        header("{$name}: {$value}");
+    }
+
     $target = OriginFallback::target((string) ($_SERVER['REQUEST_URI'] ?? ''));
 
     if ($target === null) {
         return;
     }
 
-    Log::warn('origin_fallback', ['path' => $target, 'hint' => 'enable Image Transformations for this zone']);
+    OriginFallback::log($target, $_SERVER);
     nocache_headers();
     wp_safe_redirect($target, 302, 'Edge Images for YOOtheme Pro');
     exit();

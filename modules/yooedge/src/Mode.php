@@ -44,4 +44,16 @@ final class Mode
     {
         return $setting === self::CACHE && $prettyUrls;
     }
+
+    /**
+     * Response headers for a request that carries the test header: its HTML differs from what
+     * other visitors get, so no page cache or CDN may store it.
+     *
+     * @param array<string, mixed> $server
+     * @return array<string, string>
+     */
+    public static function testResponseHeaders(array $server): array
+    {
+        return empty($server[self::TEST_HEADER]) ? [] : ['Cache-Control' => 'private, no-store', 'Vary' => 'X-Edge-Images'];
+    }
 }

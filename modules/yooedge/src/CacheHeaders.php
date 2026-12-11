@@ -35,6 +35,7 @@ final class CacheHeaders
         if (
             Mode::cache($config->get(Mode::CONFIG_KEY), (bool) $config->get(Mode::PRETTY_URLS_KEY))
             && self::applies(
+                $request->getMethod(),
                 $request->getUri()->getPath(),
                 $request->getQueryParams(),
                 $response->getStatusCode(),
@@ -61,13 +62,15 @@ final class CacheHeaders
      *
      * @param array<string, mixed> $query
      */
-    public static function applies(string $path, array $query, int $status, string $contentType): bool
+    public static function applies(string $method, string $path, array $query, int $status, string $contentType): bool
     {
         $route = $query['p'] ?? $query['yootheme'] ?? '';
         $isImageRoute = str_contains($path, '/yootheme/cache/')
             || (is_string($route) && str_starts_with($route, 'cache/'));
 
-        return $isImageRoute
+        // A HEAD answer has no body; some caches would serve that empty body for a year.
+        return $method === 'GET'
+            && $isImageRoute
             && isset($query['src'], $query['hash'])
             // The customizer asks for uncached previews.
             && ($query['cache'] ?? '') !== 'false'

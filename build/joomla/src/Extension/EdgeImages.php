@@ -10,7 +10,7 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\SubscriberInterface;
 use YooEdge\CustomizerField;
-use YooEdge\Log;
+use YooEdge\Mode;
 use YooEdge\OriginFallback;
 use YOOtheme\Application;
 use YOOtheme\Config;
@@ -33,8 +33,14 @@ final class EdgeImages extends CMSPlugin implements SubscriberInterface
         // transforming. Serve the original instead of an error page.
         $target = OriginFallback::target((string) ($_SERVER['REQUEST_URI'] ?? ''));
 
+        if ($this->getApplication()->isClient('site')) {
+            foreach (Mode::testResponseHeaders($_SERVER) as $name => $value) {
+                $this->getApplication()->setHeader($name, $value, true);
+            }
+        }
+
         if ($target !== null && $this->getApplication()->isClient('site')) {
-            Log::warn('origin_fallback', ['path' => $target, 'hint' => 'enable Image Transformations for this zone']);
+            OriginFallback::log($target, $_SERVER);
             $this->getApplication()->setHeader('Cache-Control', 'no-store', true);
             $this->getApplication()->redirect($target, 302);
         }
