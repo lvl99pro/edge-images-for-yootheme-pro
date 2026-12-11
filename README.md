@@ -10,7 +10,7 @@ caches and CDNs. With this plugin the browser asks Cloudflare for
 `/cdn-cgi/image/width=768,height=480,fit=cover,format=webp,quality=85,onerror=redirect/<original>`
 and the server never generates a variant. Research: `../docs/research/2026-12-11-edge-images.md`.
 
-## Status — 0.2.0 (2026-12-11)
+## Status — 0.3.0 (2026-12-11)
 
 | Scope | State |
 |---|---|
@@ -24,6 +24,7 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Release zips: reproducible, `SHA256SUMS`, clean install on fresh WordPress + Joomla (`dev/clean-install.sh`) | ✅ |
 | Quota estimate under the setting (0.2.0) | ✅ sandbox WP, pilot |
 | Freeing disk space: YOOtheme's own Clear Cache, verified with transform mode On | ✅ documented |
+| WordPress Plugin Check (official, 2.2.0): no errors; WordPress.org `readme.txt` (0.3.0) | ✅ |
 | R2 mode, purge | later |
 
 ## How it works

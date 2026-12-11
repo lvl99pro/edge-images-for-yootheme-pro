@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
-# Upgrade test: installs the published release FROM (default 0.1.0, downloaded from GitHub and
+# Upgrade test: installs the published release FROM (default 0.2.0, downloaded from GitHub and
 # checked against its SHA256SUMS) on a disposable WordPress + Joomla with YOOtheme Pro, then
 # upgrades to dist/<VERSION> through each CMS's own installer, the way a site owner would. Checks:
 #   - before and after: version, active/enabled, transform URLs on a builder page (Test header);
-#   - after: the setting survived, and the web server runs the NEW code (the 0.2.0 quota estimate
-#     writes its usage file on a page view — an opcache holding the old code would not);
+#   - after: the setting survived, the quota estimate records a page view, and the web server
+#     runs the NEW code: a throwaway probe served by the web server loads the plugin's autoloader
+#     and looks for NEW_CLASS (a class that only the new release has; an opcache holding the old
+#     class map would not find it);
 #   - no PHP fatal/warning/deprecation from the plugin.
 # Uses the dev/clean-install stack (ports 8462/8463); created fresh and removed on exit, volumes
 # included (KEEP=1 leaves it running). Never touches the shared sandbox.
 #
-# Usage: bin/build.sh && dev/upgrade-test.sh            (FROM=0.1.0 by default)
+# Usage: bin/build.sh && dev/upgrade-test.sh   (FROM=0.2.0, NEW_CLASS=YooEdge\\Urls by default)
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 compose=(docker compose -f "$root/dev/clean-install/compose.yml")
 product=edge-images-for-yootheme-pro
 repo=lvl99pro/edge-images-for-yootheme-pro
-from="${FROM:-0.1.0}"
+from="${FROM:-0.2.0}"
+new_class="${NEW_CLASS:-YooEdge\\Urls}" # added in 0.3.0
 to="$(tr -d '[:space:]' < "$root/VERSION")"
+# probe_php <autoload path relative to the web root>: PHP for a throwaway web probe.
+probe_php() {
+    printf '<?php require __DIR__ . "/%s"; echo class_exists(%s) ? "new" : "old";\n' "$1" "'$new_class'"
+}
 old="$root/dist/upgrade-from"
 rc=0
 
@@ -72,7 +79,10 @@ mode="$(wp eval 'echo json_decode((string) get_theme_mod("config"), true)["edge_
 check "WP setting kept" "$([[ $mode == test ]] && echo 1 || echo 0)" "edge_images=$mode"
 curl -s -o /dev/null "$wurl"
 keys="$(wrun sh -c "cat $wusage/usage-*.txt 2>/dev/null | grep -cE '^[0-9a-f]{12}\$' || true")"
-check "WP web runs the $to code" "$([[ $keys -gt 0 ]] && echo 1 || echo 0)" "quota estimate keys after one page view: $keys"
+check "WP quota estimate records a page view" "$([[ $keys -gt 0 ]] && echo 1 || echo 0)" "keys after one page view: $keys"
+probe_php "wp-content/plugins/$product/vendor/autoload.php" | wrun sh -c 'cat > /var/www/html/edge-probe.php'
+code="$(curl -s http://127.0.0.1:8462/edge-probe.php)"; wrun rm -f /var/www/html/edge-probe.php
+check "WP web runs the $to code" "$([[ $code == new ]] && echo 1 || echo 0)" "probe for $new_class: $code"
 check "WP $to rewrites with the test header" "$([[ $(count '/cdn-cgi/image/' "$(curl -s -H 'X-Edge-Images: 1' "$wurl")") -gt 0 ]] && echo 1 || echo 0)" ""
 
 # --- Joomla -----------------------------------------------------------------------------------
@@ -118,7 +128,10 @@ cfg="$(jsql "SELECT JSON_UNQUOTE(JSON_EXTRACT(params, '$.config')) FROM ${prefix
 check "Joomla setting kept" "$([[ $cfg == *'"edge_images":"test"'* ]] && echo 1 || echo 0)" "config=$cfg"
 curl -s -o /dev/null "$jurl"
 keys="$(jrun joomla sh -c "cat $jusage/usage-*.txt 2>/dev/null | grep -cE '^[0-9a-f]{12}\$' || true")"
-check "Joomla web runs the $to code" "$([[ $keys -gt 0 ]] && echo 1 || echo 0)" "quota estimate keys after one page view: $keys"
+check "Joomla quota estimate records a page view" "$([[ $keys -gt 0 ]] && echo 1 || echo 0)" "keys after one page view: $keys"
+probe_php plugins/system/edgeimages/vendor/autoload.php | jrun joomla sh -c 'cat > /var/www/html/edge-probe.php'
+code="$(curl -s http://127.0.0.1:8463/edge-probe.php)"; jrun joomla rm -f /var/www/html/edge-probe.php
+check "Joomla web runs the $to code" "$([[ $code == new ]] && echo 1 || echo 0)" "probe for $new_class: $code"
 check "Joomla $to rewrites with the test header" "$([[ $(count '/cdn-cgi/image/' "$(curl -s -H 'X-Edge-Images: 1' "$jurl")") -gt 0 ]] && echo 1 || echo 0)" ""
 
 # --- Logs -------------------------------------------------------------------------------------

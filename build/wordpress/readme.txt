@@ -73,6 +73,11 @@ Cloudflare terms: https://www.cloudflare.com/website-terms/ · privacy policy: h
 
 The full changelog is in CHANGELOG.md on GitHub: https://github.com/lvl99pro/edge-images-for-yootheme-pro/blob/main/CHANGELOG.md
 
+= 0.3.0 =
+* License: MIT.
+* The zone check uses the WordPress HTTP API, so it honours proxy and blocked-request settings.
+* Passes the WordPress Plugin Check.
+
 = 0.2.0 =
 * Quota estimate under the setting.
 * Packages are safe for PHP's opcache on update.

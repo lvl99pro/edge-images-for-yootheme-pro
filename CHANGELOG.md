@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] — 2026-12-11
 
 ### Changed
 
@@ -25,6 +25,13 @@ All notable changes to this project are documented here. The format follows
   WordPress package keeps `composer.json` next to `vendor/`; the request path is unslashed.
 - Usage-meter errors no longer put file paths in exception messages; the directory is a separate
   log field. Plain file calls that need `flock` are annotated with the reason.
+
+### Verified
+
+- WordPress Plugin Check 2.2.0: no errors. Unit tests, PHPStan level 8, Pint; zone-check transport
+  exercised on WordPress and Joomla (no redirects followed, plugin user agent sent, connection
+  errors reported); sandbox integration suite; clean install of both zips; upgrade from 0.2.0 on
+  both CMSs (`dev/upgrade-test.sh`, web server probed for the new code).
 
 ## [0.2.0] — 2026-12-11
 
