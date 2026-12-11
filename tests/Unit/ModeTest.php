@@ -20,3 +20,14 @@ it('in test mode only applies to requests with the header', function () {
 it('never applies in the customizer', function () {
     expect(Mode::active('on', [], true))->toBeFalse();
 });
+
+it('cache mode needs the setting and pretty image URLs', function () {
+    expect(Mode::cache('cache', true))->toBeTrue()
+        ->and(Mode::cache('cache', false))->toBeFalse()
+        ->and(Mode::cache('on', true))->toBeFalse()
+        ->and(Mode::cache('', true))->toBeFalse();
+});
+
+it('cache mode is not transform mode', function () {
+    expect(Mode::active('cache', [Mode::TEST_HEADER => '1'], false))->toBeFalse();
+});

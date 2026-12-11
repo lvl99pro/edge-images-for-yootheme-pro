@@ -15,12 +15,13 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Scope | State |
 |---|---|
 | Transform mode (Cloudflare Image Transformations) | ✅ |
-| Setting in the YOOtheme customizer: Settings → Advanced → **Edge Images** = Off / Test / On | ✅ |
+| Setting in the YOOtheme customizer: Settings → Advanced → **Edge Images** = Off / Test / On / Cache | ✅ |
 | Guards: `onerror=redirect`, originals that Cloudflare cannot read stay with YOOtheme, origin fallback | ✅ |
 | WordPress + Joomla packages (`bin/build.sh`) | ✅ |
 | Zone check shown under the setting (M1) | ✅ — real zone answer verified 2026-12-11 (lvl99.pro): `200 application/json` `{"width":1,"height":1,"original":{…}}` → "OK" |
 | Pilot on the Woolberry starter (`pilot/README.md`) | ✅ 2,593/2,593 URLs converted, cache +0 (vs +230 MB, 558 s GD); 402/402 delivered by Cloudflare |
-| R2 mode, cache mode, purge, health panel | later |
+| Cache mode (M2): stable, immutable variant URLs for any CDN or page cache — no Cloudflare feature needed | ✅ local (sandbox WP; Joomla guard) |
+| R2 mode, purge, health panel | later |
 
 ## How it works
 
@@ -59,10 +60,43 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
    (`home_url('/')`, `Uri::root()`), because YOOtheme only keeps the base path. Needs the PHP curl
    extension; 3-second timeout; no redirects followed.
 
+## Cache mode
+
+For sites without Image Transformations (or that would rather not pay for them): YOOtheme keeps
+generating the variants with GD, but each one gets a single, stable URL that a CDN, the browser
+and a page cache can keep for a year.
+
+**The problem it solves.** By default YOOtheme points a not-yet-generated variant at its PHP route
+(`/index.php?yootheme=cache/…`, `/index.php/component/ajax?p=cache/…`) and switches to the static
+file once it exists. The page HTML therefore changes after the first visit (a page cache can keep
+the route URL forever), the route answers `Cache-Control: max-age=600, must-revalidate`, and a CDN
+does not cache a URL without an image extension.
+
+**What it does:**
+
+1. Turns on YOOtheme's own *cache-friendly URLs* (`~theme.image_urls`) at runtime. Every variant
+   is then `…/yootheme/cache/<xx>/<name>-<key>.<ext>?src=…&<ops>&hash=…` before and after it is
+   generated: the web server serves the file if it exists and hands the request to YOOtheme if not.
+2. Marks the generated response `Cache-Control: public, max-age=31536000, immutable` (an
+   `app.request` middleware around YOOtheme's router). Safe because `<key>` hashes the source
+   file, its operations and its modification time: a changed image gets a new URL.
+
+**Requires** WordPress permalinks, or Joomla SEF URLs **with URL rewriting** — the same condition
+YOOtheme uses (`app.sef`). Without it the mode does nothing and the customizer says so.
+
+**Files that already exist** are served by the web server, not PHP, so their cache header comes
+from the server. Give `/yootheme/cache/` the same long lifetime there, e.g.:
+
+- Apache (`.htaccess` in the site root):
+  `<If "%{REQUEST_URI} =~ m#/yootheme/cache/#">Header set Cache-Control "public, max-age=31536000, immutable"</If>`
+- nginx: `location ~ /yootheme/cache/ { add_header Cache-Control "public, max-age=31536000, immutable"; try_files $uri /index.php?$args; }`
+- Cloudflare: a Cache Rule for `http.request.uri.path contains "/yootheme/cache/"` with Edge TTL
+  and Browser TTL overridden to 1 year (status 200 only).
+
 ## Requirements
 
 - YOOtheme Pro 5.0 (tested 5.0.56/5.0.58), PHP 8.1+, WordPress 6.4+ or Joomla 5.
-- The site proxied by Cloudflare with **Images → Transformations → Enable for zone**.
+- Test/On: the site proxied by Cloudflare with **Images → Transformations → Enable for zone**.
   Free plan: 5,000 unique transformations/month (format/quality do not count), then $0.50/1,000.
 - With **Test** mode and a page cache: exclude requests with `X-Edge-Images`, or the cached page
   may serve either version.

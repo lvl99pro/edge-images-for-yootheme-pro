@@ -39,6 +39,32 @@ class Url
     public static function to(string $path, array $parameters = [], ?bool $secure = null): string {}
 }
 
+namespace YOOtheme\Http;
+
+class Uri
+{
+    public function getPath(): string {}
+}
+
+class Request
+{
+    public function getUri(): Uri {}
+
+    /** @return array<string, mixed> */
+    public function getQueryParams(): array {}
+}
+
+class Response
+{
+    public function getStatusCode(): int {}
+
+    public function getHeaderLine(string $name): string {}
+
+    public function withHeader(string $name, string $value): static {}
+}
+
+namespace YOOtheme;
+
 /**
  * @template T of object
  * @param class-string<T> $id

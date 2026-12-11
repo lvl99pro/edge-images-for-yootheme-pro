@@ -24,6 +24,15 @@ final class ResolveListener
         }
 
         $config = app(Config::class);
+
+        // Cache mode: YOOtheme's "cache-friendly URLs" keep one URL per variant before and after it
+        // is generated, so the page HTML and the image can both be cached.
+        if (Mode::cache($config->get(Mode::CONFIG_KEY), (bool) $config->get(Mode::PRETTY_URLS_KEY))) {
+            $config->set('~theme.image_urls', true);
+
+            return $next($path, $parameters, $secure);
+        }
+
         $active = Mode::active($config->get(Mode::CONFIG_KEY), $_SERVER, (bool) $config->get('app.isCustomizer'));
 
         $url = $active

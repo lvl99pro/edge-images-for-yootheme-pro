@@ -18,6 +18,8 @@ final class CustomizerField
     /** Public site root URL, set by the CMS adapters (YOOtheme only keeps the base path). */
     public const SITE_URL_KEY = 'edgeimages.siteUrl';
     private const FIELDS = 'customizer.panels.advanced.fields';
+    public const CACHE_NEEDS_PRETTY_URLS = 'Cache mode is inactive on this site: it needs WordPress permalinks'
+        . ' or Joomla SEF URLs with URL rewriting.';
 
     public function __construct(private Config $config) {}
 
@@ -31,6 +33,10 @@ final class CustomizerField
 
         $fields = self::insert($fields);
         $fields[self::NAME]['description'] .= ' ' . ZoneCheck::describe($this->zoneStatus());
+
+        if (!$this->config->get(Mode::PRETTY_URLS_KEY)) {
+            $fields[self::NAME]['description'] .= ' ' . self::CACHE_NEEDS_PRETTY_URLS;
+        }
         $this->config->set(self::FIELDS, $fields);
     }
 
@@ -96,14 +102,17 @@ final class CustomizerField
     {
         return [
             'label' => 'Edge Images',
-            'description' => 'Serve resized images through Cloudflare Image Transformations instead of'
-                . ' generating them on this server. Enable Transformations for the zone in Cloudflare first.'
-                . ' Test only changes requests that send the X-Edge-Images header.',
+            'description' => 'Test/On serve resized images through Cloudflare Image Transformations instead of'
+                . ' generating them on this server; enable Transformations for the zone in Cloudflare first.'
+                . ' Test only changes requests that send the X-Edge-Images header.'
+                . ' Cache keeps YOOtheme\'s images but gives each one a stable URL that any CDN or page cache'
+                . ' can keep for a year.',
             'type' => 'select',
             'options' => [
                 'Off' => Mode::OFF,
                 'Test (X-Edge-Images header only)' => Mode::TEST,
                 'On' => Mode::ON,
+                'Cache (stable, long-lived image URLs)' => Mode::CACHE,
             ],
         ];
     }

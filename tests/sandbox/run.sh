@@ -24,12 +24,12 @@ check() { # check <name> <ok:0|1> <detail>
 }
 count() { { grep -oE "$1" "$2" || true; } | wc -l; }
 
-wp_mode() { # wp_mode <''|test|on>
+wp_mode() { # wp_mode <''|test|on|cache>
     wp eval "\$c = json_decode((string) get_theme_mod('config'), true) ?: [];
         if ('$1' === '') { unset(\$c['edge_images']); } else { \$c['edge_images'] = '$1'; }
         set_theme_mod('config', json_encode(\$c, JSON_UNESCAPED_SLASHES));" >/dev/null
 }
-jm_mode() { # jm_mode <''|test|on>; edits the default site style's YOOtheme config with PDO
+jm_mode() { # jm_mode <''|test|on|cache>; edits the default site style's YOOtheme config with PDO
     docker exec -e MODE="$1" "$jm_c" php -r '
         $db = new PDO("mysql:host=joomla-db;dbname=joomla", "app", "app-local");
         $row = $db->query("SELECT id, params FROM joom_template_styles WHERE template=\"yootheme\" AND client_id=0 AND home=\"1\"")->fetch();
@@ -83,6 +83,40 @@ check "WP customizer field sits after Image URLs" "$([[ $field == *image_urls,ed
 desc=$(wp eval '\YOOtheme\Event::emit("customizer.init"); echo \YOOtheme\app(\YOOtheme\Config::class)->get("customizer.panels.advanced.fields.edge_images.description");' || true)
 check "WP customizer field shows the zone check" "$([[ $desc == *"Zone check:"* ]] && echo 1 || echo 0)" "${desc##*Zone check:}"
 
+# --- WordPress, cache mode ---------------------------------------------------------------------
+# Changes every visitor's URLs (not just header requests), so it runs last on WordPress and briefly.
+# A variant with a made-up cache key does not exist yet, so YOOtheme generates it on request.
+probe_img='image:/wp-content/uploads/2026/12/test-image-1.jpg?thumbnail=333,222&type=webp,85'
+probe_url() { # YOOtheme returns the pretty cache URL without a host
+    local u; u=$(wp eval "echo \\YOOtheme\\Url::to('$probe_img&cachekey=edge$1');" || true)
+    [[ $u == /* ]] && u="http://127.0.0.1:8080$u"
+    echo "$u"
+}
+probe_file() { docker exec "$wp_c" find /var/www/html/wp-content/uploads/yootheme/cache -name "test-image-1-edge$1.webp" -delete || true; }
+key="t$$"
+url=$(probe_url "$key")
+cc=$(curl -s -o /dev/null -D - "$url" | awk -F': ' 'tolower($1)=="cache-control"{print $2}' | tr -d '\r')
+probe_file "$key"
+check "WP test mode keeps YOOtheme's own cache header" "$([[ $cc == 'max-age=600, must-revalidate' ]] && echo 1 || echo 0)" "$cc"
+
+wp_mode cache
+curl -s "$wp_url" > "$tmp/wp-cache.html"
+pretty=$(count '/wp-content/uploads/yootheme/cache/[^" ,?]*\?src=[^" ]*hash=' "$tmp/wp-cache.html")
+all=$(count '/wp-content/uploads/yootheme/cache/' "$tmp/wp-cache.html")
+route=$(count 'index\.php\?yootheme=cache/' "$tmp/wp-cache.html")
+# Compared with itself, not with the native page: other sessions edit this sandbox's theme config.
+check "WP cache mode gives every variant one stable URL" "$([[ $pretty -gt 0 && $pretty -eq $all && $route -eq 0 && $(count '/cdn-cgi/image/' "$tmp/wp-cache.html") -eq 0 ]] && echo 1 || echo 0)" "$pretty of $all variant URLs stable, $route route URLs"
+key="c$$"
+url=$(probe_url "$key")
+# One request: a second one would get the static file the first one wrote.
+read -r code type < <(curl -s -o /dev/null -D "$tmp/probe.h" -w '%{http_code} %{content_type}\n' "$url")
+cc=$(awk -F': ' 'tolower($1)=="cache-control"{print $2}' "$tmp/probe.h" | tr -d '\r')
+probe_file "$key"
+check "WP cache mode marks a generated variant immutable" "$([[ $url == */wp-content/uploads/yootheme/cache/*\?src=* && $code == 200 && $type == image/webp && $cc == 'public, max-age=31536000, immutable' ]] && echo 1 || echo 0)" "$code $type, Cache-Control: $cc"
+desc=$(wp eval '\YOOtheme\Event::emit("customizer.init"); echo \YOOtheme\app(\YOOtheme\Config::class)->get("customizer.panels.advanced.fields.edge_images.description");' || true)
+check "WP customizer has no pretty-URL warning (permalinks on)" "$([[ $desc != *"Cache mode is inactive"* ]] && echo 1 || echo 0)" "description checked"
+wp_mode ''
+
 # --- Joomla ----------------------------------------------------------------------------------
 # extension:install --path fails in this container; copy + discover works (and upgrades in place).
 docker exec "$jm_c" rm -rf /var/www/html/plugins/system/edgeimages
@@ -112,6 +146,11 @@ edge=$(count '/cdn-cgi/image/' "$tmp/jm-edge.html")
 left=$(count "$jm_gen" "$tmp/jm-edge.html")
 check "Joomla without header is untouched" "$([[ $native -gt 0 && $(count '/cdn-cgi/image/' "$tmp/jm-native.html") -eq 0 ]] && echo 1 || echo 0)" "$native YOOtheme URLs, 0 edge"
 check "Joomla with header uses Cloudflare" "$([[ $edge -eq $native && $left -eq 0 ]] && echo 1 || echo 0)" "$edge edge, $left YOOtheme left"
+
+# Cache mode needs SEF URLs with rewriting; this sandbox has rewriting off, so nothing may change.
+jm_mode cache
+curl -s "$jm_url" > "$tmp/jm-cache.html"
+check "Joomla cache mode stays inert without URL rewriting" "$([[ $(count "$jm_gen" "$tmp/jm-cache.html") -eq $native && $(count '/cdn-cgi/image/' "$tmp/jm-cache.html") -eq 0 ]] && echo 1 || echo 0)" "$(count "$jm_gen" "$tmp/jm-cache.html") YOOtheme URLs, as without the plugin"
 
 echo "---"
 if [[ $fails -gt 0 ]]; then echo "pages kept for inspection: $tmp"; else rm -rf "$tmp"; fi
