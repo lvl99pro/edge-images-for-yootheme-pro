@@ -32,7 +32,8 @@ final class CustomizerField
         }
 
         $fields = self::insert($fields);
-        $fields[self::NAME]['description'] .= ' ' . ZoneCheck::describe($this->zoneStatus());
+        $fields[self::NAME]['description'] .= ' ' . ZoneCheck::describe($this->zoneStatus())
+            . ' ' . UsageMeter::describe(UsageMeter::usage(ResolveListener::usageDir($this->config), time()));
 
         if (!$this->config->get(Mode::PRETTY_URLS_KEY)) {
             $fields[self::NAME]['description'] .= ' ' . self::CACHE_NEEDS_PRETTY_URLS;

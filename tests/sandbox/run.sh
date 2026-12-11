@@ -62,6 +62,9 @@ wp_mode test
 # The sandbox is shared: make a concurrent deactivation visible instead of a confusing FAIL.
 check "WP plugin active and setting = test" "$([[ $(wp plugin list --name=edge-images-for-yootheme-pro --field=status) == active && $(wp eval 'echo json_decode((string) get_theme_mod("config"), true)["edge_images"] ?? "";') == test ]] && echo 1 || echo 0)" "precondition"
 
+# Quota estimate: start the month's usage file from scratch, so one page render can be checked.
+usage_file="/var/www/html/wp-content/uploads/yootheme/edge-images/usage-$(date -u +%Y-%m).txt"
+docker exec "$wp_c" rm -f "$usage_file"
 curl -s "$wp_url" > "$tmp/wp-native.html"
 curl -s -D "$tmp/wp-edge.h" -H 'X-Edge-Images: 1' "$wp_url" > "$tmp/wp-edge.html"
 check "WP test-header page stays out of shared caches" "$(grep -qi '^cache-control: private, no-store' "$tmp/wp-edge.h" && grep -qi '^vary:.*x-edge-images' "$tmp/wp-edge.h" && echo 1 || echo 0)" "Cache-Control private, no-store + Vary"
@@ -74,6 +77,13 @@ check "WP with header uses Cloudflare" "$([[ $edge -eq $native && $left -eq 0 &&
 
 # The fallback log is throttled to one line a minute; forget earlier runs.
 docker exec "$wp_c" sh -c 'rm -f /tmp/edge-images-*.log-marker'
+# Cloudflare bills source + options without format/quality: count those in the edge HTML.
+want=$({ grep -oE '/cdn-cgi/image/[^/"]*/[^" ,]*' "$tmp/wp-edge.html" || true; } | sed -E 's#format=[^,/]*,?##; s#quality=[^,/]*,?##; s#onerror=[^,/]*,?##; s#,/#/#' | sort -u | wc -l)
+got=$(docker exec "$wp_c" sh -c "grep -cE '^[0-9a-f]{12}\$' '$usage_file' 2>/dev/null || echo 0")
+check "WP usage meter counts the page's unique transformations" "$([[ $want -gt 0 && $got -eq $want ]] && echo 1 || echo 0)" "recorded $got, expected $want (from $edge edge URLs)"
+desc=$(wp eval '\YOOtheme\Event::emit("customizer.init"); echo \YOOtheme\app(\YOOtheme\Config::class)->get("customizer.panels.advanced.fields.edge_images.description");' || true)
+check "WP customizer shows the quota estimate" "$([[ $desc == *"up to $got unique transformations"* ]] && echo 1 || echo 0)" "${desc##*Usage }"
+
 since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 read -r code loc < <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "http://127.0.0.1:8080/cdn-cgi/image/width=300,onerror=redirect/$img")
 check "WP origin fallback redirects" "$([[ $code == 302 && $loc == */$img ]] && echo 1 || echo 0)" "$code → $loc"

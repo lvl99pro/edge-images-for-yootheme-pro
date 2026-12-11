@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-11
+
+### Added
+
+- **Quota estimate** under the setting: unique Cloudflare transformations the site's pages ask
+  for this calendar month (format and quality excluded, as Cloudflare bills), against the
+  5,000 free ones, with a warning from 80 %. Counted in every mode, so it is known before
+  transform mode is switched on. Stored next to YOOtheme's image cache, so its "Clear Cache"
+  button does not reset it.
+
+### Fixed
+
+- Package file times now come from the release commit instead of a fixed 2000-01-01. With equal
+  times, a PHP opcache that checks timestamps kept running the previous version after a manual
+  file copy (FTP, rsync). Updates through the WordPress or Joomla installer were not affected:
+  both invalidate the opcache. Zips stay reproducible per commit.
+
+### Documentation
+
+- Freeing disk space: with transform mode On, YOOtheme's own Clear Cache removes the old
+  variants for good (verified: 225 MB → 0 on the pilot, nothing regenerated).
+
 ## [0.1.0] — 2026-12-11
 
 First packaged version, for WordPress and Joomla with YOOtheme Pro 5.0.

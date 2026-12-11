@@ -10,7 +10,7 @@ caches and CDNs. With this plugin the browser asks Cloudflare for
 `/cdn-cgi/image/width=768,height=480,fit=cover,format=webp,quality=85,onerror=redirect/<original>`
 and the server never generates a variant. Research: `../docs/research/2026-12-11-edge-images.md`.
 
-## Status — 0.1.0 (2026-12-11)
+## Status — 0.2.0 (2026-12-11)
 
 | Scope | State |
 |---|---|
@@ -22,7 +22,9 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Pilot on the Woolberry starter (`pilot/README.md`) | ✅ 2,593/2,593 URLs converted, cache +0 (vs +230 MB, 558 s GD); 402/402 delivered by Cloudflare |
 | Cache mode (M2): stable, immutable variant URLs for any CDN or page cache — no Cloudflare feature needed | ✅ WP sandbox + Joomla pilot (URL rewriting on: 81/81 stable URLs); real Cloudflare: `MISS` → `HIT` |
 | Release zips: reproducible, `SHA256SUMS`, clean install on fresh WordPress + Joomla (`dev/clean-install.sh`) | ✅ |
-| R2 mode, purge, health panel | later |
+| Quota estimate under the setting (0.2.0) | ✅ sandbox WP, pilot |
+| Freeing disk space: YOOtheme's own Clear Cache, verified with transform mode On | ✅ documented |
+| R2 mode, purge | later |
 
 ## How it works
 
@@ -61,6 +63,32 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
    every customizer load and logged as `zone_check_failed`. The site URL comes from the CMS
    (`home_url('/')`, `Uri::root()`), because YOOtheme only keeps the base path. Needs the PHP curl
    extension; 3-second timeout; no redirects followed.
+
+5. **Quota estimate** (under the setting). Cloudflare bills each source image + options once per
+   calendar month, ignoring `format` and `quality`. On every page render, in every mode (Off
+   included), the plugin computes what transform mode would request and records a 12-character
+   hash per unique transformation in `edge-images/usage-<YYYY-MM>.txt` next to YOOtheme's image
+   cache (`wp-content/uploads/yootheme/`, `media/yootheme/`)
+   (no paths; this month and the previous one are kept; capped at 20,000). The customizer shows
+   "up to N unique transformations" against the 5,000 free ones, with a warning from 80 %. It is
+   an upper bound: browsers download one width of each srcset, and lazy images may never load.
+   Customizer previews are not counted. YOOtheme's "Clear Cache" button does not reset it.
+   Checked on the Woolberry pilot (30 pages): 2,187 recorded vs 2,137 unique transformations in
+   the transform-mode HTML (+2.3 %: images YOOtheme resolves but does not print); stable across
+   repeated renders. On the sandbox page: 24 recorded = 24 expected (60 URLs, WebP + original).
+
+## Freeing disk space (transform mode)
+
+Once **On** works (Zone check OK, pages show `/cdn-cgi/image/` URLs), press YOOtheme's own
+**Settings → Advanced → Cache → Clear** to delete the variants it generated before. They do not
+come back: the page HTML no longer links YOOtheme's image generator, and a `/cdn-cgi/image/`
+request that reaches the server is redirected to the original, never generated. Only images the
+guard keeps with YOOtheme (SVG, AVIF input, over 100 MB or 100 MP) are generated again.
+
+Verified 2026-12-11 on the Woolberry pilot: 2,594 files / 225 MB → 0, still 0 after rendering the
+30 pages in On mode (4,599 edge URLs, no generator URL). The same button also empties
+`~theme/cache` (compiled CSS), which YOOtheme rebuilds on the next request; the quota estimate is
+kept.
 
 ## Cache mode
 
