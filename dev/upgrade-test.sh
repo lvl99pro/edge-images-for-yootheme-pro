@@ -59,7 +59,7 @@ wp plugin install "/pkg/dist/upgrade-from/$product-wordpress-$from.zip" --activa
 wp eval "set_theme_mod('config', json_encode(['edge_images' => 'test']));" >/dev/null
 layout='<!-- {"type":"layout","children":[{"type":"section","children":[{"type":"row","children":[{"type":"column","children":[{"type":"image","props":{"image":"wp-content/themes/yootheme/assets/images/element-image-placeholder.png","image_width":300,"image_height":200}}]}]}]}]} -->'
 page_id="$(wp post create --post_type=page --post_status=publish --post_title='Edge upgrade' --post_content="$layout" --porcelain)"
-wurl="http://localhost:8462/?page_id=$page_id"
+wurl="$(wp eval "echo get_permalink($page_id);")" # ?page_id= would answer 301 with permalinks on
 wusage=/var/www/html/wp-content/uploads/yootheme/edge-images
 
 check "WP $from installed" "$([[ $(wp plugin get "$product" --field=version) == "$from" ]] && echo 1 || echo 0)" "url=$wurl"
