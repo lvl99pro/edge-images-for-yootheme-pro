@@ -1,0 +1,92 @@
+# Disposable clean-install environment for the Edge Images release zips — NOT for production.
+# Same images (pinned by digest) as page-builder/sandbox, but its own project, volumes and ports,
+# so it never touches the shared sandbox. Torn down with `down -v` by dev/clean-install.sh.
+#   WordPress: http://localhost:8462 · Joomla: http://localhost:8463 (127.0.0.1 only)
+# Throwaway local-only credentials. YOOtheme Pro zips are licensed and not in this repo: they are
+# mounted from ../yootheme (override with YOOTHEME_WP_ZIP / YOOTHEME_J_ZIP).
+# Deviation from a real host: no Cloudflare in front, so transform URLs are checked as HTML and
+# through the origin fallback only. CPU: cores 0-7.
+name: edgeimages-clean
+
+x-db-env: &db-env
+  MARIADB_ROOT_PASSWORD: root-local
+  MARIADB_USER: app
+  MARIADB_PASSWORD: app-local
+
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: wp-db
+  WORDPRESS_DB_USER: app
+  WORDPRESS_DB_PASSWORD: app-local
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_CONFIG_EXTRA: "define('WP_HTTP_BLOCK_EXTERNAL', true);"
+
+x-wp-vols: &wp-vols
+  - wp-html:/var/www/html
+  - ${YOOTHEME_WP_ZIP:-../../../yootheme/yootheme_wp_5.0.58.zip}:/pkg/yootheme.zip:ro
+  - ../../dist:/pkg/dist:ro
+
+services:
+  wp-db:
+    cpuset: "0-7"
+    pull_policy: never
+    image: mariadb:lts@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    environment: { <<: *db-env, MARIADB_DATABASE: wordpress }
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  wordpress:
+    cpuset: "0-7"
+    pull_policy: never
+    image: wordpress@sha256:7aa67f566e296026d1c318fd052d8d32dca54382cf834a8083c147a5ecc53f23
+    depends_on: { wp-db: { condition: service_healthy } }
+    ports: ["127.0.0.1:8462:80"]
+    environment: *wp-env
+    volumes: *wp-vols
+
+  wp-cli:
+    cpuset: "0-7"
+    pull_policy: never
+    image: wordpress:cli-php8.4@sha256:362b0110c817e7ac79dafadf7d4b12bd78bf8abd5e136f0c302407f400797c41
+    profiles: [tools]
+    user: "33:33"
+    depends_on: [wordpress]
+    environment: *wp-env
+    volumes: *wp-vols
+
+  joomla-db:
+    cpuset: "0-7"
+    pull_policy: never
+    image: mariadb:lts@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    environment: { <<: *db-env, MARIADB_DATABASE: joomla }
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  joomla:
+    cpuset: "0-7"
+    pull_policy: never
+    image: joomla:latest@sha256:94de7bd9aacc0b6474f8c629e40966a4d218be9cfa3b0c5e7c5e35a1ffb010b6
+    depends_on: { joomla-db: { condition: service_healthy } }
+    ports: ["127.0.0.1:8463:80"]
+    environment:
+      JOOMLA_DB_HOST: joomla-db
+      JOOMLA_DB_USER: app
+      JOOMLA_DB_PASSWORD: app-local
+      JOOMLA_DB_NAME: joomla
+      JOOMLA_DB_TYPE: mysqli
+      JOOMLA_SITE_NAME: Edge Images clean install
+      JOOMLA_ADMIN_USER: Admin
+      JOOMLA_ADMIN_USERNAME: admin
+      JOOMLA_ADMIN_PASSWORD: clean-local-123
+      JOOMLA_ADMIN_EMAIL: admin@example.test
+    volumes:
+      - joomla-html:/var/www/html
+      - ${YOOTHEME_J_ZIP:-../../../yootheme/yootheme_j_5.0.58.zip}:/pkg/yootheme.zip:ro
+      - ../../dist:/pkg/dist:ro
+
+volumes:
+  wp-html:
+  joomla-html:

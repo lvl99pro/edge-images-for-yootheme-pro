@@ -10,7 +10,7 @@ caches and CDNs. With this plugin the browser asks Cloudflare for
 `/cdn-cgi/image/width=768,height=480,fit=cover,format=webp,quality=85,onerror=redirect/<original>`
 and the server never generates a variant. Research: `../docs/research/2026-12-11-edge-images.md`.
 
-## Status — MVP 0.1.0-dev (2026-12-11)
+## Status — 0.1.0 (2026-12-11)
 
 | Scope | State |
 |---|---|
@@ -21,6 +21,7 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Zone check shown under the setting (M1) | ✅ — real zone answer verified 2026-12-11 (lvl99.pro): `200 application/json` `{"width":1,"height":1,"original":{…}}` → "OK" |
 | Pilot on the Woolberry starter (`pilot/README.md`) | ✅ 2,593/2,593 URLs converted, cache +0 (vs +230 MB, 558 s GD); 402/402 delivered by Cloudflare |
 | Cache mode (M2): stable, immutable variant URLs for any CDN or page cache — no Cloudflare feature needed | ✅ WP sandbox + Joomla pilot (URL rewriting on: 81/81 stable URLs); real Cloudflare: `MISS` → `HIT` |
+| Release zips: reproducible, `SHA256SUMS`, clean install on fresh WordPress + Joomla (`dev/clean-install.sh`) | ✅ |
 | R2 mode, purge, health panel | later |
 
 ## How it works
@@ -124,7 +125,8 @@ from the server. Give `/yootheme/cache/` the same long lifetime there, e.g.:
 ```bash
 composer install           # dev tools only; versions locked (same as dark-mode)
 composer check             # pint + phpstan level 8 + pest
-bin/build.sh all 0.1.0-dev # dist/edge-images-for-yootheme-pro-{wordpress,joomla}-0.1.0-dev.zip
+bin/build.sh               # dist/edge-images-for-yootheme-pro-{wordpress,joomla}-<VERSION>.zip + SHA256SUMS
+dev/clean-install.sh       # installs both zips on a fresh WordPress + Joomla and smoke-tests them
 tests/sandbox/run.sh       # integration test on the shared sandbox (see the script header)
 ```
 
