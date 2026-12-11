@@ -51,9 +51,13 @@ final class ResolveListener
         return $url ?? $next($path, $parameters, $secure);
     }
 
+    /**
+     * Next to YOOtheme's image cache, not inside it: its "Clear Cache" button empties
+     * image.cacheDir and ~theme/cache, which would reset the month's count.
+     */
     public static function usageDir(Config $config): string
     {
-        return Path::resolve((string) $config->get('image.cacheDir')) . '/' . UsageMeter::DIR;
+        return dirname(Path::resolve((string) $config->get('image.cacheDir'))) . '/' . UsageMeter::DIR;
     }
 
     private static function meter(string $path, string $dir): void

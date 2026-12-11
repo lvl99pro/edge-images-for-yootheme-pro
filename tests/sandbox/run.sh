@@ -63,7 +63,7 @@ wp_mode test
 check "WP plugin active and setting = test" "$([[ $(wp plugin list --name=edge-images-for-yootheme-pro --field=status) == active && $(wp eval 'echo json_decode((string) get_theme_mod("config"), true)["edge_images"] ?? "";') == test ]] && echo 1 || echo 0)" "precondition"
 
 # Quota estimate: start the month's usage file from scratch, so one page render can be checked.
-usage_file="/var/www/html/wp-content/uploads/yootheme/cache/edge-images/usage-$(date -u +%Y-%m).txt"
+usage_file="/var/www/html/wp-content/uploads/yootheme/edge-images/usage-$(date -u +%Y-%m).txt"
 docker exec "$wp_c" rm -f "$usage_file"
 curl -s "$wp_url" > "$tmp/wp-native.html"
 curl -s -D "$tmp/wp-edge.h" -H 'X-Edge-Images: 1' "$wp_url" > "$tmp/wp-edge.html"

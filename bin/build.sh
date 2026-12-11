@@ -3,8 +3,8 @@
 #   edge-images-for-yootheme-pro-wordpress-<version>.zip  (folder edge-images-for-yootheme-pro/ inside)
 #   edge-images-for-yootheme-pro-joomla-<version>.zip     (manifest at the zip root, as Joomla expects)
 #   SHA256SUMS                                             (target "all")
-# Reproducible: the date comes from the last commit, files get a fixed mtime and sorted entries,
-# so the same commit gives the same zip bytes.
+# Reproducible: dates and file times come from the last commit and entries are sorted, so the
+# same commit gives the same zip bytes.
 #
 # Usage: bin/build.sh [wordpress|joomla|all] [version]   (default: all, the VERSION file)
 set -euo pipefail
@@ -14,8 +14,16 @@ export TZ=UTC
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${1:-all}"
 version="${2:-$(tr -d '[:space:]' < "$root/VERSION")}"
-# Commit date (YYYY-MM-DD) for the packages; today outside a git checkout.
-date="$(git -C "$root" log -1 --format=%cs 2>/dev/null || date -u +%Y-%m-%d)"
+# File times come from the last commit (SOURCE_DATE_EPOCH convention): the same commit gives the
+# same bytes, and each release gets new times, so PHP's opcache (which compares mtimes) never keeps
+# running the previous version after an update. A tree with uncommitted changes uses "now".
+if epoch="$(git -C "$root" log -1 --format=%ct 2>/dev/null)" && [[ -z "$(git -C "$root" status --porcelain 2>/dev/null)" ]]; then
+    :
+else
+    epoch="$(date -u +%s)"
+fi
+epoch="${SOURCE_DATE_EPOCH:-$epoch}"
+date="$(date -u -d "@$epoch" +%Y-%m-%d)"
 dist="$root/dist"
 product="edge-images-for-yootheme-pro"
 
@@ -45,7 +53,7 @@ stage() {
 
     local zip="$dist/$product-$cms-$version.zip"
     rm -f "$zip"
-    find "$dir" -exec touch -h -d '2000-01-01T00:00:00Z' {} +
+    find "$dir" -exec touch -h -d "@$epoch" {} +
     if [[ "$cms" == joomla ]]; then
         (cd "$dir" && find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort | zip -qX "$zip" -@)
     else

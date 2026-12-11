@@ -11,7 +11,7 @@ namespace YooEdge;
  * Every image on a rendered page counts, in every mode (Off included), so the number is known before
  * transform mode is switched on. It is an upper bound: a browser downloads one width of a srcset.
  *
- * Storage: one file per month in YOOtheme's image cache folder, one 12-hex-char hash per line (no
+ * Storage: one file per month next to YOOtheme's image cache folder (which "Clear Cache" empties), one 12-hex-char hash per line (no
  * paths). Writes append only new hashes under an exclusive lock; most page views only read.
  */
 final class UsageMeter
