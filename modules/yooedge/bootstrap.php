@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace YooEdge;
 
+// Loaded by YOOtheme inside Joomla or WordPress only.
+defined('_JEXEC') || defined('ABSPATH') || exit();
+
 return [
     'events' => [
         // Higher priority runs first; YOOtheme's LoadImageUrl uses 10.

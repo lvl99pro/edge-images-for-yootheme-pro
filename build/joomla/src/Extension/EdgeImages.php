@@ -9,7 +9,9 @@ defined('_JEXEC') or exit;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\SubscriberInterface;
+use Joomla\Http\HttpFactory;
 use YooEdge\CustomizerField;
+use YooEdge\Http;
 use YooEdge\Mode;
 use YooEdge\OriginFallback;
 use YOOtheme\Application;
@@ -53,5 +55,31 @@ final class EdgeImages extends CMSPlugin implements SubscriberInterface
         Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php');
         // Uri::root() is the site root also in the administrator, where the customizer runs.
         app(Config::class)->set(CustomizerField::SITE_URL_KEY, Uri::root());
+        Http::useTransport([self::class, 'get']);
+    }
+
+    /**
+     * Zone-check GET through Joomla's HTTP client: no redirects, short timeout.
+     *
+     * @return array{status: int, type: string, body: string, error: string}
+     */
+    public static function get(string $url, int $timeout): array
+    {
+        try {
+            $response = (new HttpFactory())->getHttp(['follow_location' => false])->get(
+                $url,
+                ['Accept' => 'application/json', 'User-Agent' => Http::USER_AGENT],
+                $timeout,
+            );
+        } catch (\Throwable $e) {
+            return ['status' => 0, 'type' => '', 'body' => '', 'error' => $e->getMessage()];
+        }
+
+        return [
+            'status' => $response->getStatusCode(),
+            'type' => $response->getHeaderLine('Content-Type'),
+            'body' => (string) $response->getBody(),
+            'error' => '',
+        ];
     }
 }

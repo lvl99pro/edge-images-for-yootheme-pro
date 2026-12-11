@@ -70,7 +70,7 @@ final class CustomizerField
             return $url;
         }
 
-        $base = parse_url($siteUrl);
+        $base = Urls::parse($siteUrl);
 
         return isset($base['scheme'], $base['host'])
             ? "{$base['scheme']}://{$base['host']}" . (isset($base['port']) ? ":{$base['port']}" : '') . $url

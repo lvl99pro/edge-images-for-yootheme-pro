@@ -16,7 +16,7 @@ final class OriginFallback
     /** @return string|null same-host absolute path of the original, or null when not ours */
     public static function target(string $requestUri): ?string
     {
-        $path = parse_url($requestUri, PHP_URL_PATH);
+        $path = Urls::parse($requestUri, PHP_URL_PATH);
 
         if (!is_string($path) || !str_starts_with($path, self::PREFIX)) {
             return null;

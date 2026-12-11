@@ -20,7 +20,7 @@ final class ZoneCheck
     /** @return string|null the probe URL, or null when the image URL has no scheme and host */
     public static function probeUrl(string $absoluteImageUrl): ?string
     {
-        $parts = parse_url($absoluteImageUrl);
+        $parts = Urls::parse($absoluteImageUrl);
 
         if (!isset($parts['scheme'], $parts['host'], $parts['path']) || !in_array($parts['scheme'], ['http', 'https'], true)) {
             return null;

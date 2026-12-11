@@ -84,7 +84,7 @@ final class ResolveListener
         }
 
         $origin = $originUrl($mapped['file']);
-        $originPath = $origin ? parse_url($origin, PHP_URL_PATH) : null;
+        $originPath = $origin ? Urls::parse($origin, PHP_URL_PATH) : null;
 
         if (!is_string($originPath) || $originPath === '' || $originPath === '/') {
             return null;

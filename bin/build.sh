@@ -49,7 +49,8 @@ stage() {
     # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
     (cd "$dir" && taskset -c 0-7 composer install --no-dev --no-plugins --no-scripts \
         --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
-    rm "$dir/composer.json" "$dir/composer.lock"
+    # composer.json stays: it documents vendor/ (WordPress Plugin Check asks for it).
+    rm "$dir/composer.lock"
 
     local zip="$dist/$product-$cms-$version.zip"
     rm -f "$zip"

@@ -16,6 +16,16 @@ All notable changes to this project are documented here. The format follows
 - `readme.txt` in the WordPress package (WordPress.org format, with the External services
   section).
 
+### Changed (WordPress Plugin Check: 20 errors and 4 warnings → none)
+
+- The zone check uses the CMS's HTTP API (`wp_remote_get`, Joomla's `HttpFactory`) instead of
+  PHP curl, so it honours the site's proxy and `WP_HTTP_BLOCK_EXTERNAL` settings and no longer
+  needs the curl extension.
+- URL parsing uses `wp_parse_url` on WordPress; `bootstrap.php` refuses direct access; the
+  WordPress package keeps `composer.json` next to `vendor/`; the request path is unslashed.
+- Usage-meter errors no longer put file paths in exception messages; the directory is a separate
+  log field. Plain file calls that need `flock` are annotated with the reason.
+
 ## [0.2.0] — 2026-12-11
 
 ### Added

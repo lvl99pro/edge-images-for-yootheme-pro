@@ -13,6 +13,7 @@ final class Log
     /** @param array<string, scalar|null> $fields */
     public static function warn(string $event, array $fields = []): void
     {
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- the plugin's structured operational log (one JSON line per event), not debug output.
         error_log((string) json_encode(
             ['level' => 'WARN', 'plugin' => 'edge-images', 'event' => $event] + $fields,
             JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR,
@@ -34,6 +35,7 @@ final class Log
             return false;
         }
 
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch, PluginCheck.CodeAnalysis.WriteFile.PluginDirectoryWrite -- throttle marker in the system temp dir; __DIR__ only feeds the hash. Shared with Joomla.
         @touch($marker);
         self::warn($event, $fields);
 

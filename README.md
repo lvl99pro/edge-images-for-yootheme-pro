@@ -61,8 +61,9 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
    field description ("Zone check: OK …" / "not working — <reason>") and stored in YOOtheme's
    storage (`edge_images.zone_check`): a success is reused for 1 hour, a failure is re-checked on
    every customizer load and logged as `zone_check_failed`. The site URL comes from the CMS
-   (`home_url('/')`, `Uri::root()`), because YOOtheme only keeps the base path. Needs the PHP curl
-   extension; 3-second timeout; no redirects followed.
+   (`home_url('/')`, `Uri::root()`), because YOOtheme only keeps the base path. The request goes
+   through the CMS's HTTP API (`wp_remote_get`, Joomla's `HttpFactory`), so it honours the site's
+   proxy and `WP_HTTP_BLOCK_EXTERNAL` settings; 3-second timeout; no redirects followed.
 
 5. **Quota estimate** (under the setting). Cloudflare bills each source image + options once per
    calendar month, ignoring `format` and `quality`. On every page render, in every mode (Off

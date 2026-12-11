@@ -137,6 +137,27 @@ namespace Joomla\CMS\Plugin {
     }
 }
 
+namespace Joomla\Http {
+    class Response
+    {
+        public function getStatusCode(): int {}
+        public function getHeaderLine(string $name): string {}
+        public function getBody(): \Stringable {}
+    }
+
+    class Http
+    {
+        /** @param array<string, string> $headers */
+        public function get(string $url, array $headers = [], ?int $timeout = null): Response {}
+    }
+
+    class HttpFactory
+    {
+        /** @param array<string, mixed> $options */
+        public function getHttp(array $options = []): Http {}
+    }
+}
+
 namespace YOOtheme {
     class Application
     {

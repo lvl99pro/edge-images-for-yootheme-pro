@@ -47,7 +47,7 @@ final class UsageMeter
                 try {
                     self::flush($dir, time());
                 } catch (\Throwable $e) {
-                    Log::warnThrottled('usage_meter_failed', ['error' => Log::clip($e->getMessage())], 3600);
+                    Log::warnThrottled('usage_meter_failed', ['error' => Log::clip($e->getMessage()), 'dir' => Log::clip($dir)], 3600);
                 }
             });
         }
@@ -75,14 +75,17 @@ final class UsageMeter
             return 0;
         }
 
+        // Plain PHP file calls on purpose: concurrent page views append to the same file, which
+        // needs flock(); WP_Filesystem has no locking, and this core is shared with Joomla.
+        // phpcs:disable WordPress.WP.AlternativeFunctions
         if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
-            throw new \RuntimeException("cannot create {$dir}");
+            throw new \RuntimeException('cannot create the usage directory');
         }
 
         $isNew = !is_file($file);
         $handle = fopen($file, 'c+');
         if ($handle === false) {
-            throw new \RuntimeException("cannot open {$file}");
+            throw new \RuntimeException('cannot open the usage file');
         }
 
         try {
@@ -99,6 +102,7 @@ final class UsageMeter
             flock($handle, LOCK_UN);
             fclose($handle);
         }
+        // phpcs:enable WordPress.WP.AlternativeFunctions
 
         if ($isNew) {
             self::prune($dir, $now);
@@ -171,6 +175,7 @@ final class UsageMeter
 
         foreach (glob(rtrim($dir, '/') . '/usage-*.txt') ?: [] as $old) {
             if (!in_array($old, $keep, true)) {
+                // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- shared with Joomla; a file this class wrote.
                 unlink($old);
             }
         }
