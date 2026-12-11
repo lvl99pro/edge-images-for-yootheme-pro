@@ -25,7 +25,7 @@ final class TransformUrl
     public const WEBP_QUALITY_OFFSET = -5;
 
     /**
-     * @return array{file: string, options: array<string, string>}|null null = not mappable, let YOOtheme handle it
+     * @return array{file: string, options: array<string, string>, version: string}|null null = not mappable, let YOOtheme handle it
      */
     public static function map(string $path): ?array
     {
@@ -35,6 +35,10 @@ final class TransformUrl
 
         [$file, $query] = explode('?', substr($path, strlen(self::PREFIX)), 2);
         parse_str($query, $ops);
+        // YOOtheme's cachekey hashes the file, the operations and the file's mtime: kept as the
+        // source version, so replacing an image under the same name gives a new URL.
+        $key = $ops['cachekey'] ?? '';
+        $version = is_string($key) && preg_match('/^[0-9a-f]{1,64}$/', $key) === 1 ? $key : '';
         unset($ops['cachekey'], $ops['cache']);
 
         if ($file === '' || str_contains($file, '://')) {
@@ -66,15 +70,16 @@ final class TransformUrl
             $options += $mapped;
         }
 
-        return $options ? ['file' => $file, 'options' => $options] : null;
+        return $options ? ['file' => $file, 'options' => $options, 'version' => $version] : null;
     }
 
     /**
-     * Builds `/cdn-cgi/image/<options>/<origin path>`.
+     * Builds `/cdn-cgi/image/<options>/<origin path>[?v=<version>]`. The version is part of the
+     * source URL, under which Cloudflare caches the original and all its variants.
      *
      * @param array<string, string> $options
      */
-    public static function build(array $options, string $originPath): string
+    public static function build(array $options, string $originPath, string $version = ''): string
     {
         $parts = [];
 
@@ -82,7 +87,8 @@ final class TransformUrl
             $parts[] = "{$key}={$value}";
         }
 
-        return '/cdn-cgi/image/' . implode(',', $parts) . '/' . ltrim($originPath, '/');
+        return '/cdn-cgi/image/' . implode(',', $parts) . '/' . ltrim($originPath, '/')
+            . ($version !== '' ? '?v=' . $version : '');
     }
 
     /**

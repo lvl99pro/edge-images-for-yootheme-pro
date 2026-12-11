@@ -42,6 +42,12 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
    | `type=webp|avif|jpeg|png,q` | `format`, `quality` (WebP: q−5 below 100, see `pilot/README.md`) |
 
    Anything else (remote images, other angles, unknown ops) → YOOtheme unchanged.
+
+   The source path carries YOOtheme's own `cachekey` as `?v=…` (a hash of the file, the
+   operations and the file's modification time). Cloudflare caches the original and all its
+   variants under that source URL, so an image replaced under the same name gets new URLs at
+   once — no purge needed, as with YOOtheme's own cache. Each new version counts as new unique
+   transformations at Cloudflare; the quota estimate counts the image once.
 2. **Mode** (`~theme.edge_images`): *Off* (default) · *Test* — only requests with the
    `X-Edge-Images` header (compare on the live site with a browser header extension) · *On*.
    Never inside the customizer preview.

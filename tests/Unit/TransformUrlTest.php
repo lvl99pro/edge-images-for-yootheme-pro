@@ -42,3 +42,17 @@ it('falls back to YOOtheme for what it cannot map', function (string $in) {
     'array query' => ['image:/a.jpg?thumbnail[]=1&cachekey=x'],
     'not an image path' => ['/wp-content/a.jpg'],
 ]);
+
+it('carries only a hexadecimal cachekey as the version', function (string $key, string $version) {
+    expect(TransformUrl::map("image:/a.jpg?thumbnail=20,10&cachekey={$key}")['version'] ?? null)->toBe($version);
+})->with([
+    'xxh32' => ['1a2b3c4d', '1a2b3c4d'],
+    'md5 (PHP < 8.1)' => ['0123456789abcdef0123456789abcdef', '0123456789abcdef0123456789abcdef'],
+    'not hex' => ['x', ''],
+    'injection attempt' => ['1a2b%26width%3D9000', ''],
+]);
+
+it('appends the version to the source path only when set', function () {
+    expect(TransformUrl::build(['width' => '20'], '/a.jpg', 'abc123'))->toBe('/cdn-cgi/image/width=20/a.jpg?v=abc123')
+        ->and(TransformUrl::build(['width' => '20'], '/a.jpg'))->toBe('/cdn-cgi/image/width=20/a.jpg');
+});

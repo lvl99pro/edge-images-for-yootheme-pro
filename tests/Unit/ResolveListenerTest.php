@@ -20,6 +20,17 @@ it('builds a Cloudflare URL with the onerror safety net', function () {
     expect($url)->toBe('/cdn-cgi/image/width=20,height=10,fit=cover,format=webp,quality=80,onerror=redirect/sub/wp-content/uploads/a.jpg');
 });
 
+it('keeps YOOtheme\'s cachekey as the source version, so a replaced image gets a new URL', function () {
+    $rewrite = fn(string $key) => ResolveListener::rewrite(
+        "image:/wp-content/uploads/a.jpg?thumbnail=20,10&cachekey={$key}",
+        fn() => $this->file,
+        fn(string $f) => "https://example.com/$f",
+    );
+
+    expect($rewrite('1a2b3c4d'))->toBe('/cdn-cgi/image/width=20,height=10,fit=cover,onerror=redirect/wp-content/uploads/a.jpg?v=1a2b3c4d')
+        ->and($rewrite('9f8e7d6c'))->not->toBe($rewrite('1a2b3c4d'));
+});
+
 it('falls back when the guard rejects the original or the origin URL is unknown', function () {
     $path = 'image:/a.jpg?thumbnail=20,10&cachekey=x';
 

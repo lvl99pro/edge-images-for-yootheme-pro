@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Transform mode: an image replaced under the same file name kept its old variants at
+  Cloudflare until the cache expired. The source URL now carries YOOtheme's `cachekey` (which
+  includes the file's modification time) as `?v=…`, so a replaced image gets new URLs, as with
+  YOOtheme's own cache. Only hexadecimal keys are passed through.
+
 ## [0.3.0] — 2026-12-11
 
 ### Changed

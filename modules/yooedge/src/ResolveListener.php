@@ -92,6 +92,6 @@ final class ResolveListener
 
         // Safety net for what the guard cannot see (quota exhausted, origin errors): Cloudflare
         // answers 307 to the original instead of an error.
-        return TransformUrl::build($mapped['options'] + ['onerror' => 'redirect'], $originPath);
+        return TransformUrl::build($mapped['options'] + ['onerror' => 'redirect'], $originPath, $mapped['version']);
     }
 }
