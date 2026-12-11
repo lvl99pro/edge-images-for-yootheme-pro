@@ -14,15 +14,18 @@ function edgeUrl(string $path): ?string
 it('maps the operations YOOtheme emits (verified on a live zone)', function (string $in, ?string $out) {
     expect(edgeUrl($in))->toBe($out);
 })->with([
-    'thumbnail + webp' => ['image:/wp-content/uploads/a.jpg?thumbnail=768,512,,center,center&type=webp,85&cachekey=abc', '/cdn-cgi/image/width=768,height=512,fit=cover,format=webp,quality=85/wp-content/uploads/a.jpg'],
+    'thumbnail + webp' => ['image:/wp-content/uploads/a.jpg?thumbnail=768,512,,center,center&type=webp,85&cachekey=abc', '/cdn-cgi/image/width=768,height=512,fit=cover,format=webp,quality=80/wp-content/uploads/a.jpg'],
     'orientation flag is not a mirror' => ['image:/a.jpg?thumbnail=400,300,1,left,top&cachekey=x', '/cdn-cgi/image/width=400,height=300,fit=cover,gravity=0x0/a.jpg'],
     'fractional sizes are rounded' => ['image:/a.png?thumbnail=1366,910.6667&type=avif,85&cachekey=x', '/cdn-cgi/image/width=1366,height=911,fit=cover,format=avif,quality=85/a.png'],
     'crop with focal point' => ['image:/a.jpg?crop=200,100,right,bottom&cachekey=x', '/cdn-cgi/image/width=200,height=100,fit=crop,gravity=1x1/a.jpg'],
     'resize' => ['image:/a.jpg?resize=300,0,crop&cachekey=x', '/cdn-cgi/image/width=300,fit=scale-down/a.jpg'],
-    'rotate 90 is clockwise 270' => ['image:/a.jpg?rotate=90,transparent&type=webp,80&cachekey=x', '/cdn-cgi/image/rotate=270,format=webp,quality=80/a.jpg'],
+    'rotate 90 is clockwise 270' => ['image:/a.jpg?rotate=90,transparent&type=webp,80&cachekey=x', '/cdn-cgi/image/rotate=270,format=webp,quality=75/a.jpg'],
     'rotate 180' => ['image:/a.jpg?rotate=180,transparent&cachekey=x', '/cdn-cgi/image/rotate=180/a.jpg'],
     'flip both' => ['image:/a.jpg?flip=1,1&cachekey=x', '/cdn-cgi/image/flip=hv/a.jpg'],
     'jpg becomes jpeg' => ['image:/a.png?type=jpg,80&cachekey=x', '/cdn-cgi/image/format=jpeg,quality=80/a.png'],
+    'webp lossless (100) is kept' => ['image:/a.png?type=webp,100&cachekey=x', '/cdn-cgi/image/format=webp,quality=100/a.png'],
+    'avif quality unchanged' => ['image:/a.jpg?type=avif,75&cachekey=x', '/cdn-cgi/image/format=avif,quality=75/a.jpg'],
+    'webp quality never below 1' => ['image:/a.jpg?type=webp,3&cachekey=x', '/cdn-cgi/image/format=webp,quality=1/a.jpg'],
     'cache flag is ignored' => ['image:/a.jpg?thumbnail=10,10&cachekey=x&cache=false', '/cdn-cgi/image/width=10,height=10,fit=cover/a.jpg'],
 ]);
 

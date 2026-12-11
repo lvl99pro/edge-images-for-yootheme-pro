@@ -15,6 +15,8 @@ wp_url='http://127.0.0.1:8080/?page_id=541'
 jm_url='http://127.0.0.1:8090/index.php?option=com_content&view=article&id=4'
 img='wp-content/uploads/2026/12/test-image-1.jpg'
 fails=0
+# YOOtheme points at the cached file once a variant exists, at its generator route before that.
+jm_gen='/(index\.php/component/ajax\?p=cache/|media/yootheme/cache/)'
 
 wp() { (cd "$sandbox" && docker compose run --rm -T wp-cli wp "$@" 2>/dev/null); }
 check() { # check <name> <ok:0|1> <detail>
@@ -105,9 +107,9 @@ for _ in 1 2 3; do
     sleep 2
 done
 curl -s -H 'X-Edge-Images: 1' "$jm_url" > "$tmp/jm-edge.html"
-native=$(count 'component/ajax\?p=cache/' "$tmp/jm-native.html")
+native=$(count "$jm_gen" "$tmp/jm-native.html")
 edge=$(count '/cdn-cgi/image/' "$tmp/jm-edge.html")
-left=$(count 'component/ajax\?p=cache/' "$tmp/jm-edge.html")
+left=$(count "$jm_gen" "$tmp/jm-edge.html")
 check "Joomla without header is untouched" "$([[ $native -gt 0 && $(count '/cdn-cgi/image/' "$tmp/jm-native.html") -eq 0 ]] && echo 1 || echo 0)" "$native YOOtheme URLs, 0 edge"
 check "Joomla with header uses Cloudflare" "$([[ $edge -eq $native && $left -eq 0 ]] && echo 1 || echo 0)" "$edge edge, $left YOOtheme left"
 

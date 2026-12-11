@@ -18,6 +18,13 @@ final class TransformUrl
     private const Y = ['top' => '0', 'center' => '0.5', 'bottom' => '1'];
 
     /**
+     * Cloudflare's WebP encoder at the same quality number gives ~15 % larger files than GD.
+     * Measured on the Woolberry pilot (2026-12-11, 30 images): q-5 gives 0.87x GD bytes with a
+     * median pixel difference of 1.53 vs 1.43 at the same number. 100 stays 100 (lossless).
+     */
+    public const WEBP_QUALITY_OFFSET = -5;
+
+    /**
      * @return array{file: string, options: array<string, string>}|null null = not mappable, let YOOtheme handle it
      */
     public static function map(string $path): ?array
@@ -166,7 +173,13 @@ final class TransformUrl
         $out = ['format' => $format === 'jpg' ? 'jpeg' : $format];
 
         if (ctype_digit($a[1] ?? '')) {
-            $out['quality'] = $a[1];
+            $quality = (int) $a[1];
+
+            if ($out['format'] === 'webp' && $quality < 100) {
+                $quality = max(1, $quality + self::WEBP_QUALITY_OFFSET);
+            }
+
+            $out['quality'] = (string) $quality;
         }
 
         return $out;

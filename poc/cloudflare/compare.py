@@ -11,6 +11,7 @@ Prints one JSON object per pair, then a summary line.
 from __future__ import annotations
 
 import html
+import os
 import io
 import json
 import re
@@ -78,7 +79,7 @@ def main() -> int:
         if eu in seen:
             continue
         seen.add(eu)
-        nu_local = "http://127.0.0.1:8080" + re.sub(r"^https?://[^/]+", "", nu)
+        nu_local = os.environ.get("NATIVE_BASE", "http://127.0.0.1:8080") + re.sub(r"^https?://[^/]+", "", nu)
         ns, nt, nb = fetch(nu_local)
         es, et, eb = fetch(host + eu)
         row = {"i": i, "edge": eu, "native_status": ns, "edge_status": es, "native_type": nt, "edge_type": et,

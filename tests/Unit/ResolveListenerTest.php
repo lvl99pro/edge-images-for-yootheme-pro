@@ -17,7 +17,7 @@ it('builds a Cloudflare URL with the onerror safety net', function () {
         fn(string $f) => "https://example.com/sub/$f",
     );
 
-    expect($url)->toBe('/cdn-cgi/image/width=20,height=10,fit=cover,format=webp,quality=85,onerror=redirect/sub/wp-content/uploads/a.jpg');
+    expect($url)->toBe('/cdn-cgi/image/width=20,height=10,fit=cover,format=webp,quality=80,onerror=redirect/sub/wp-content/uploads/a.jpg');
 });
 
 it('falls back when the guard rejects the original or the origin URL is unknown', function () {

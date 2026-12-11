@@ -19,6 +19,7 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Guards: `onerror=redirect`, originals that Cloudflare cannot read stay with YOOtheme, origin fallback | ✅ |
 | WordPress + Joomla packages (`bin/build.sh`) | ✅ |
 | Zone check shown under the setting (M1) | ✅ — real zone answer verified 2026-12-11 (lvl99.pro): `200 application/json` `{"width":1,"height":1,"original":{…}}` → "OK" |
+| Pilot on the Woolberry starter (`pilot/README.md`) | ✅ 2,593/2,593 URLs converted, cache +0 (vs +230 MB, 558 s GD); 402/402 delivered by Cloudflare |
 | R2 mode, cache mode, purge, health panel | later |
 
 ## How it works
@@ -33,7 +34,7 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
    | `resize=W,H,crop` | `width,height,fit=scale-down` (a colour background falls back) |
    | `rotate=90/180/270` | `rotate=270/180/90` (GD turns counter-clockwise, Cloudflare clockwise) |
    | `flip=h,v` | `flip=h/v/hv` |
-   | `type=webp|avif|jpeg|png,q` | `format`, `quality` |
+   | `type=webp|avif|jpeg|png,q` | `format`, `quality` (WebP: q−5 below 100, see `pilot/README.md`) |
 
    Anything else (remote images, other angles, unknown ops) → YOOtheme unchanged.
 2. **Mode** (`~theme.edge_images`): *Off* (default) · *Test* — only requests with the

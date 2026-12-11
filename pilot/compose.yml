@@ -1,0 +1,67 @@
+# Pilot site for Edge Images: a copy of the YOOtheme "Woolberry" starter (WordPress + WooCommerce),
+# seeded from the read-only static-lab source volumes by pilot.sh. Local-only, throwaway
+# credentials. NOT for production.
+#   - db has no egress (internal network); WordPress outbound HTTP is blocked in wp-config.
+#   - Published on 127.0.0.1:8460 only. CPU: cores 0-7.
+#   - The plugin is mounted read-only from ../dist (run bin/build.sh first).
+# Deviation from a real host: no Cloudflare in front; the pilot reaches Cloudflare only through a
+# temporary tunnel that exposes /wp-content/uploads/ (see README).
+name: yooedge-pilot
+
+x-hard: &hard
+  cpuset: "0-7"
+  pull_policy: never
+  security_opt: ["no-new-privileges:true"]
+  restart: "no"
+
+x-env: &env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: woolberry
+  WORDPRESS_DB_USER: wp
+  WORDPRESS_DB_PASSWORD: wp-local
+  WORDPRESS_CONFIG_EXTRA: "define('WP_ENVIRONMENT_TYPE', 'local'); define('WP_HTTP_BLOCK_EXTERNAL', true);"
+
+x-vols: &vols
+  - html:/var/www/html
+  - ../dist/wordpress/edge-images-for-yootheme-pro:/var/www/html/wp-content/plugins/edge-images-for-yootheme-pro:ro
+
+services:
+  db:
+    <<: *hard
+    image: mariadb:lts@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    mem_limit: 1g
+    environment:
+      MARIADB_ROOT_PASSWORD: root-local
+    volumes: [db:/var/lib/mysql]
+    networks: [lan]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  app:
+    <<: *hard
+    image: wordpress@sha256:7aa67f566e296026d1c318fd052d8d32dca54382cf834a8083c147a5ecc53f23
+    mem_limit: 2g
+    depends_on: { db: { condition: service_healthy } }
+    environment: *env
+    volumes: *vols
+    networks: [lan, edge]
+    ports: ["127.0.0.1:8460:80"]
+
+  cli:
+    <<: *hard
+    image: wordpress:cli-php8.4@sha256:362b0110c817e7ac79dafadf7d4b12bd78bf8abd5e136f0c302407f400797c41
+    profiles: [tools]
+    user: "33:33"
+    network_mode: "service:app"
+    environment: *env
+    volumes: *vols
+
+networks:
+  lan: { internal: true }
+  edge: {}
+
+volumes:
+  db: { external: true, name: yooedge-pilot-wb-db }
+  html: { external: true, name: yooedge-pilot-wb-html }
