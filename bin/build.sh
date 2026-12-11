@@ -44,7 +44,7 @@ stage() {
     cp -R "$root/build/$cms/." "$dir/"
     while IFS= read -r -d '' file; do
         sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$date/g" "$file"
-    done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' || true)
+    done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' --include='*.txt' || true)
 
     # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
     (cd "$dir" && taskset -c 0-7 composer install --no-dev --no-plugins --no-scripts \

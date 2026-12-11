@@ -11,6 +11,11 @@ All notable changes to this project are documented here. The format follows
 - **License: MIT** (was GPL-2.0-or-later). Code, WordPress and Joomla packages. Releases up to
   0.2.0 keep their GPL-2.0-or-later grant.
 
+### Added
+
+- `readme.txt` in the WordPress package (WordPress.org format, with the External services
+  section).
+
 ## [0.2.0] — 2026-12-11
 
 ### Added
